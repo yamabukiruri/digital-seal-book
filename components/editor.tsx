@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type Konva from "konva";
 import { useStickerStore } from "@/stores/sticker-store";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
 import { Button, UploadButton } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
-import SealBookCanvas from "./seal-book-canvas";
+import SealBookCanvas, { type SealBookCanvasHandle } from "./seal-book-canvas";
 
 const readImage = (file: File): Promise<{ src: string; width: number; height: number }> =>
   new Promise((resolve, reject) => {
@@ -25,15 +24,15 @@ const readImage = (file: File): Promise<{ src: string; width: number; height: nu
   });
 
 export default function Editor() {
-  const stageRef = useRef<Konva.Stage>(null);
+  const canvasRef = useRef<SealBookCanvasHandle>(null);
   const addSticker = useStickerStore((s) => s.addSticker);
   const setBackgroundForCurrentPage = useStickerStore((s) => s.setBackgroundForCurrentPage);
   const clear = useStickerStore((s) => s.clear);
-  const select = useStickerStore((s) => s.select);
   const stickers = useStickerStore((s) => s.stickers);
   const backgrounds = useStickerStore((s) => s.backgrounds);
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isExportingGif, setIsExportingGif] = useState(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") return;
@@ -62,16 +61,20 @@ export default function Editor() {
   };
 
   const exportPng = () => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    select(null);
-    requestAnimationFrame(() => {
-      const dataUrl = stage.toDataURL({ pixelRatio: 2, mimeType: "image/png" });
-      const link = document.createElement("a");
-      link.href = dataUrl;
-      link.download = `seal-book-${Date.now()}.png`;
-      link.click();
-    });
+    canvasRef.current?.exportPng();
+  };
+
+  const exportGif = async () => {
+    if (isExportingGif) return;
+    setIsExportingGif(true);
+    try {
+      await canvasRef.current?.exportGif();
+    } catch (err) {
+      console.error(err);
+      alert("GIFの生成に失敗しました");
+    } finally {
+      setIsExportingGif(false);
+    }
   };
 
   return (
@@ -99,10 +102,13 @@ export default function Editor() {
           <Button variant="primary" onClick={exportPng}>
             このページをPNG保存
           </Button>
+          <Button variant="primary" onClick={exportGif} disabled={isExportingGif}>
+            {isExportingGif ? "GIF生成中..." : "GIFで保存"}
+          </Button>
         </Stack>
       </Stack>
 
-      <SealBookCanvas stageRef={stageRef} />
+      <SealBookCanvas ref={canvasRef} />
 
       <Text variant="tiny" tone="faint" align="center">
         左右の矢印でページを切り替え。表表紙・見開き・裏表紙それぞれにシールと背景を設定できます。

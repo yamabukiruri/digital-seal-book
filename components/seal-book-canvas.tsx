@@ -1,11 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Stage, Layer, Rect, Line, Image as KonvaImage } from "react-konva";
 import useImage from "use-image";
 import type Konva from "konva";
 import { useStickerStore } from "@/stores/sticker-store";
 import {
+  COVER_HEIGHT,
+  COVER_WIDTH,
   PAGE_BACK,
   PAGE_FRONT,
   PAGE_SPREAD,
@@ -16,14 +25,20 @@ import {
 import { theme } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
 import { Text } from "@/components/ui/text";
+import { generatePageSlideshowGif } from "@/lib/gif";
 import StickerImage from "./sticker-image";
 import StickerDeleteOverlay from "./sticker-delete-overlay";
 
 const ARROW_RESERVE = 96;
 
-type Props = {
-  stageRef: React.RefObject<Konva.Stage | null>;
-};
+const FRONT_DELAY_MS = 2000;
+const SPREAD_DELAY_MS = 3000;
+const BACK_DELAY_MS = 2000;
+
+export interface SealBookCanvasHandle {
+  exportPng: () => void;
+  exportGif: () => Promise<void>;
+}
 
 function PageBackground({
   src,
@@ -110,7 +125,9 @@ function PageStage({
           fill={theme.colors.canvasOverlay}
           opacity={0.4}
         />
-        {bg && <PageBackground src={bg} width={dim.width} height={dim.height} />}
+        {bg && (
+          <PageBackground src={bg} width={dim.width} height={dim.height} />
+        )}
         {page === PAGE_SPREAD && (
           <Line
             points={[dim.width / 2, 8, dim.width / 2, dim.height - 8]}
@@ -159,17 +176,66 @@ function PageArrow({
   );
 }
 
-export default function SealBookCanvas({ stageRef }: Props) {
+function PageIndicator({
+  wrapperWidth,
+  pageIndex,
+}: {
+  wrapperWidth: number;
+  pageIndex: number;
+}) {
+  if (pageIndex === PAGE_SPREAD) {
+    return (
+      <Box className="mx-auto pt-3 flex" style={{ width: wrapperWidth }}>
+        <Box className="w-1/2 flex justify-center">
+          <Text variant="small" tone="muted">
+            1
+          </Text>
+        </Box>
+        <Box className="w-1/2 flex justify-center">
+          <Text variant="small" tone="muted">
+            2
+          </Text>
+        </Box>
+      </Box>
+    );
+  }
+  const label = pageIndex === PAGE_FRONT ? "表紙" : "裏表紙";
+  return (
+    <Box
+      className="mx-auto pt-3 flex justify-center"
+      style={{ width: wrapperWidth }}
+    >
+      <Text variant="small" tone="muted">
+        {label}
+      </Text>
+    </Box>
+  );
+}
+
+const triggerDownload = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
   const pageIndex = useStickerStore((s) => s.pageIndex);
   const nextPage = useStickerStore((s) => s.nextPage);
   const prevPage = useStickerStore((s) => s.prevPage);
+  const select = useStickerStore((s) => s.select);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
   const frontStageRef = useRef<Konva.Stage>(null);
   const spreadStageRef = useRef<Konva.Stage>(null);
   const backStageRef = useRef<Konva.Stage>(null);
-  const stageRefs = [frontStageRef, spreadStageRef, backStageRef];
+  const stageRefs = useMemo(
+    () => [frontStageRef, spreadStageRef, backStageRef],
+    []
+  );
 
   useEffect(() => {
     const onResize = () => {
@@ -183,10 +249,57 @@ export default function SealBookCanvas({ stageRef }: Props) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  useEffect(() => {
-    if (!stageRef) return;
-    stageRef.current = stageRefs[pageIndex].current;
-  }, [pageIndex, stageRef, stageRefs]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      exportPng: () => {
+        const stage = stageRefs[pageIndex].current;
+        if (!stage) return;
+        select(null);
+        requestAnimationFrame(() => {
+          const dataUrl = stage.toDataURL({
+            pixelRatio: 2 / Math.max(scale, 0.01),
+            mimeType: "image/png",
+          });
+          const link = document.createElement("a");
+          link.href = dataUrl;
+          link.download = `seal-book-${Date.now()}.png`;
+          link.click();
+        });
+      },
+      exportGif: async () => {
+        select(null);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve())
+        );
+        const blob = await generatePageSlideshowGif(
+          [
+            {
+              stage: frontStageRef.current,
+              pageWidth: COVER_WIDTH,
+              pageHeight: COVER_HEIGHT,
+              delayMs: FRONT_DELAY_MS,
+            },
+            {
+              stage: spreadStageRef.current,
+              pageWidth: STAGE_WIDTH,
+              pageHeight: STAGE_HEIGHT,
+              delayMs: SPREAD_DELAY_MS,
+            },
+            {
+              stage: backStageRef.current,
+              pageWidth: COVER_WIDTH,
+              pageHeight: COVER_HEIGHT,
+              delayMs: BACK_DELAY_MS,
+            },
+          ],
+          scale
+        );
+        triggerDownload(blob, `seal-book-${Date.now()}.gif`);
+      },
+    }),
+    [pageIndex, scale, select, stageRefs]
+  );
 
   const wrapperWidth = STAGE_WIDTH * scale;
   const wrapperHeight = STAGE_HEIGHT * scale;
@@ -243,37 +356,8 @@ export default function SealBookCanvas({ stageRef }: Props) {
       <PageIndicator wrapperWidth={wrapperWidth} pageIndex={pageIndex} />
     </Box>
   );
-}
+});
 
-function PageIndicator({
-  wrapperWidth,
-  pageIndex,
-}: {
-  wrapperWidth: number;
-  pageIndex: number;
-}) {
-  if (pageIndex === PAGE_SPREAD) {
-    return (
-      <Box className="mx-auto pt-3 flex" style={{ width: wrapperWidth }}>
-        <Box className="w-1/2 flex justify-center">
-          <Text variant="small" tone="muted">
-            1
-          </Text>
-        </Box>
-        <Box className="w-1/2 flex justify-center">
-          <Text variant="small" tone="muted">
-            2
-          </Text>
-        </Box>
-      </Box>
-    );
-  }
-  const label = pageIndex === PAGE_FRONT ? "表紙" : "裏表紙";
-  return (
-    <Box className="mx-auto pt-3 flex justify-center" style={{ width: wrapperWidth }}>
-      <Text variant="small" tone="muted">
-        {label}
-      </Text>
-    </Box>
-  );
-}
+SealBookCanvas.displayName = "SealBookCanvas";
+
+export default SealBookCanvas;
