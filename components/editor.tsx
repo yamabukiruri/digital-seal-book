@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type Konva from "konva";
 import { useStickerStore } from "@/stores/sticker-store";
 import { Box } from "@/components/ui/box";
@@ -30,8 +30,22 @@ export default function Editor() {
   const setBackgroundForCurrentPage = useStickerStore((s) => s.setBackgroundForCurrentPage);
   const clear = useStickerStore((s) => s.clear);
   const select = useStickerStore((s) => s.select);
+  const stickers = useStickerStore((s) => s.stickers);
+  const backgrounds = useStickerStore((s) => s.backgrounds);
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "development") return;
+    const hasContent = stickers.length > 0 || backgrounds.some((b) => b !== null);
+    if (!hasContent) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [stickers, backgrounds]);
 
   const handleStickerUpload = async (files: File[]) => {
     for (const file of files) {
