@@ -25,6 +25,12 @@
   --color-canvas-overlay: var(--theme-color-canvas-overlay);
   --color-canvas-fold-line: var(--theme-color-canvas-fold-line);
   --color-canvas-border: var(--theme-color-canvas-border);
+  --color-canvas-shadow: var(--theme-color-canvas-shadow);
+
+  --color-overlay-scrim: var(--theme-color-overlay-scrim);
+
+  --color-danger: var(--theme-color-danger);
+  --color-danger-hover: var(--theme-color-danger-hover);
 
   --radius-sm: var(--theme-radius-sm);
   --radius-md: var(--theme-radius-md);
@@ -33,6 +39,7 @@
 
   --shadow-soft: var(--theme-shadow-soft);
   --shadow-card: var(--theme-shadow-card);
+  --shadow-fab: var(--theme-shadow-fab);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

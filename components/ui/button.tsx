@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "accent";
+type Variant = "primary" | "secondary" | "ghost" | "accent" | "danger";
 type Size = "sm" | "md";
 
 const baseClass =
@@ -13,6 +13,7 @@ const variantClass: Record<Variant, string> = {
   ghost:
     "bg-surface border border-surface-border text-text hover:bg-surface-muted",
   accent: "bg-accent text-surface hover:bg-accent-hover shadow-soft",
+  danger: "bg-danger text-surface hover:bg-danger-hover shadow-soft",
 };
 
 const sizeClass: Record<Size, string> = {
