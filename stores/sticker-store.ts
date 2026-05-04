@@ -1,19 +1,29 @@
 import { create } from "zustand";
+import {
+  LAST_PAGE,
+  PAGE_FRONT,
+  PAGE_SPREAD,
+  TOTAL_PAGES,
+  pageDimensions,
+} from "@/lib/types";
 import type { Sticker } from "@/lib/types";
-import { STAGE_HEIGHT, STAGE_WIDTH } from "@/lib/types";
 
 type State = {
   stickers: Sticker[];
-  background: string | null;
+  backgrounds: (string | null)[];
   selectedId: string | null;
+  pageIndex: number;
 };
 
 type Actions = {
   addSticker: (src: string, naturalWidth: number, naturalHeight: number) => void;
   updateSticker: (id: string, patch: Partial<Sticker>) => void;
   removeSticker: (id: string) => void;
-  setBackground: (src: string | null) => void;
+  setBackgroundForCurrentPage: (src: string | null) => void;
   select: (id: string | null) => void;
+  setPage: (index: number) => void;
+  nextPage: () => void;
+  prevPage: () => void;
   clear: () => void;
 };
 
@@ -22,13 +32,21 @@ const fitInto = (w: number, h: number, max: number) => {
   return { width: w * scale, height: h * scale };
 };
 
+const clampPage = (index: number) =>
+  Math.max(PAGE_FRONT, Math.min(LAST_PAGE, index));
+
+const emptyBackgrounds = (): (string | null)[] => Array(TOTAL_PAGES).fill(null);
+
 export const useStickerStore = create<State & Actions>((set) => ({
   stickers: [],
-  background: null,
+  backgrounds: emptyBackgrounds(),
   selectedId: null,
+  pageIndex: PAGE_SPREAD,
 
   addSticker: (src, naturalWidth, naturalHeight) =>
     set((state) => {
+      const page = state.pageIndex;
+      const dim = pageDimensions(page);
       const { width, height } = fitInto(naturalWidth, naturalHeight, 180);
       const id = `s_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const sticker: Sticker = {
@@ -36,11 +54,15 @@ export const useStickerStore = create<State & Actions>((set) => ({
         src,
         width,
         height,
-        x: STAGE_WIDTH / 2 - width / 2,
-        y: STAGE_HEIGHT / 2 - height / 2,
+        x: dim.width / 2 - width / 2,
+        y: dim.height / 2 - height / 2,
         rotation: 0,
+        page,
       };
-      return { stickers: [...state.stickers, sticker], selectedId: id };
+      return {
+        stickers: [...state.stickers, sticker],
+        selectedId: id,
+      };
     }),
 
   updateSticker: (id, patch) =>
@@ -54,9 +76,32 @@ export const useStickerStore = create<State & Actions>((set) => ({
       selectedId: state.selectedId === id ? null : state.selectedId,
     })),
 
-  setBackground: (src) => set({ background: src }),
+  setBackgroundForCurrentPage: (src) =>
+    set((state) => ({
+      backgrounds: state.backgrounds.map((bg, i) => (i === state.pageIndex ? src : bg)),
+    })),
 
   select: (id) => set({ selectedId: id }),
 
-  clear: () => set({ stickers: [], background: null, selectedId: null }),
+  setPage: (index) => set({ pageIndex: clampPage(index), selectedId: null }),
+
+  nextPage: () =>
+    set((state) => ({
+      pageIndex: clampPage(state.pageIndex + 1),
+      selectedId: null,
+    })),
+
+  prevPage: () =>
+    set((state) => ({
+      pageIndex: clampPage(state.pageIndex - 1),
+      selectedId: null,
+    })),
+
+  clear: () =>
+    set({
+      stickers: [],
+      backgrounds: emptyBackgrounds(),
+      selectedId: null,
+      pageIndex: PAGE_SPREAD,
+    }),
 }));

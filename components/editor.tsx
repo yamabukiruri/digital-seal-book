@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type Konva from "konva";
 import { useStickerStore } from "@/stores/sticker-store";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
 import { Button, UploadButton } from "@/components/ui/button";
+import { ConfirmModal } from "@/components/ui/modal";
 import SealBookCanvas from "./seal-book-canvas";
 
 const readImage = (file: File): Promise<{ src: string; width: number; height: number }> =>
@@ -26,11 +27,11 @@ const readImage = (file: File): Promise<{ src: string; width: number; height: nu
 export default function Editor() {
   const stageRef = useRef<Konva.Stage>(null);
   const addSticker = useStickerStore((s) => s.addSticker);
-  const setBackground = useStickerStore((s) => s.setBackground);
-  const removeSticker = useStickerStore((s) => s.removeSticker);
+  const setBackgroundForCurrentPage = useStickerStore((s) => s.setBackgroundForCurrentPage);
   const clear = useStickerStore((s) => s.clear);
-  const selectedId = useStickerStore((s) => s.selectedId);
   const select = useStickerStore((s) => s.select);
+
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const handleStickerUpload = async (files: File[]) => {
     for (const file of files) {
@@ -43,7 +44,7 @@ export default function Editor() {
     const file = files[0];
     if (!file) return;
     const { src } = await readImage(file);
-    setBackground(src);
+    setBackgroundForCurrentPage(src);
   };
 
   const exportPng = () => {
@@ -69,52 +70,61 @@ export default function Editor() {
         gap="sm"
         wrap
       >
-        <Text as="h1" variant="title" tone="primary">
-          Digital Seal Book
-        </Text>
-        <Text variant="small" tone="muted">
-          画像を貼って、自分だけのシール帳を作ろう
-        </Text>
+        <Stack gap="none">
+          <Text as="h1" variant="title" tone="primary">
+            Digital Seal Book
+          </Text>
+          <Text variant="small" tone="muted">
+            画像を貼って、自分だけのシール帳を作ろう
+          </Text>
+        </Stack>
+        <Stack direction="row" gap="sm">
+          <Button variant="ghost" onClick={() => setShowClearConfirm(true)}>
+            クリア
+          </Button>
+          <Button variant="primary" onClick={exportPng}>
+            このページをPNG保存
+          </Button>
+        </Stack>
       </Stack>
 
-      <Stack direction="row" gap="sm" wrap align="center">
+      <SealBookCanvas stageRef={stageRef} />
+
+      <Text variant="tiny" tone="faint" align="center">
+        左右の矢印でページを切り替え。表表紙・見開き・裏表紙それぞれにシールと背景を設定できます。
+      </Text>
+
+      <Box className="fixed bottom-6 right-6 z-30 flex flex-col items-end gap-2">
         <UploadButton
           accept="image/*"
           multiple
           onFiles={handleStickerUpload}
           variant="primary"
         >
-          シール追加
+          シールを追加
         </UploadButton>
         <UploadButton
           accept="image/*"
           onFiles={handleBackgroundUpload}
           variant="secondary"
         >
-          背景/表紙画像
+          背景を変える
         </UploadButton>
-        <Button
-          variant="ghost"
-          onClick={() => selectedId && removeSticker(selectedId)}
-          disabled={!selectedId}
-        >
-          選択中を削除
-        </Button>
-        <Button variant="ghost" onClick={clear}>
-          クリア
-        </Button>
-        <Box className="ml-auto">
-          <Button variant="accent" onClick={exportPng}>
-            PNGで保存
-          </Button>
-        </Box>
-      </Stack>
+      </Box>
 
-      <SealBookCanvas stageRef={stageRef} />
-
-      <Text variant="tiny" tone="faint" align="center">
-        シールはドラッグで移動・四隅で拡縮・上のハンドルで回転できます
-      </Text>
+      <ConfirmModal
+        open={showClearConfirm}
+        title="シール帳をクリアしますか?"
+        description="貼ったシール、各ページの背景がすべて削除されます。この操作は元に戻せません。"
+        confirmLabel="クリア"
+        cancelLabel="キャンセル"
+        destructive
+        onConfirm={() => {
+          clear();
+          setShowClearConfirm(false);
+        }}
+        onCancel={() => setShowClearConfirm(false)}
+      />
     </Stack>
   );
 }

@@ -1,116 +1,243 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Line, Image as KonvaImage } from "react-konva";
 import useImage from "use-image";
 import type Konva from "konva";
 import { useStickerStore } from "@/stores/sticker-store";
-import { STAGE_HEIGHT, STAGE_WIDTH } from "@/lib/types";
+import {
+  PAGE_BACK,
+  PAGE_FRONT,
+  PAGE_SPREAD,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+  pageDimensions,
+} from "@/lib/types";
 import { theme } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
 import StickerImage from "./sticker-image";
+import StickerDeleteOverlay from "./sticker-delete-overlay";
+
+const ARROW_RESERVE = 96;
 
 type Props = {
   stageRef: React.RefObject<Konva.Stage | null>;
 };
 
-function Background() {
-  const background = useStickerStore((s) => s.background);
-  const [img] = useImage(background ?? "", "anonymous");
-  if (!background || !img) return null;
-
-  const ratio = Math.min(STAGE_WIDTH / img.width, STAGE_HEIGHT / img.height);
+function PageBackground({
+  src,
+  width,
+  height,
+}: {
+  src: string;
+  width: number;
+  height: number;
+}) {
+  const [img] = useImage(src, "anonymous");
+  if (!img) return null;
+  const ratio = Math.max(width / img.width, height / img.height);
   const w = img.width * ratio;
   const h = img.height * ratio;
   return (
     <KonvaImage
       image={img}
-      x={(STAGE_WIDTH - w) / 2}
-      y={(STAGE_HEIGHT - h) / 2}
+      x={(width - w) / 2}
+      y={(height - h) / 2}
       width={w}
       height={h}
       listening={false}
-      opacity={0.95}
     />
   );
 }
 
-export default function SealBookCanvas({ stageRef }: Props) {
-  const stickers = useStickerStore((s) => s.stickers);
+function PageStage({
+  page,
+  scale,
+  stageRef,
+  isActive,
+}: {
+  page: number;
+  scale: number;
+  stageRef: React.RefObject<Konva.Stage | null>;
+  isActive: boolean;
+}) {
+  const allStickers = useStickerStore((s) => s.stickers);
   const selectedId = useStickerStore((s) => s.selectedId);
   const select = useStickerStore((s) => s.select);
   const updateSticker = useStickerStore((s) => s.updateSticker);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const bg = useStickerStore((s) => s.backgrounds[page]);
+
+  const dim = pageDimensions(page);
+  const stickers = allStickers.filter((s) => s.page === page);
 
   useEffect(() => {
-    const onResize = () => {
-      const el = containerRef.current;
-      const stage = stageRef.current;
-      if (!el || !stage) return;
-      const scale = Math.min(el.clientWidth / STAGE_WIDTH, 1);
-      stage.scale({ x: scale, y: scale });
-      stage.width(STAGE_WIDTH * scale);
-      stage.height(STAGE_HEIGHT * scale);
-    };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [stageRef]);
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.scale({ x: scale, y: scale });
+    stage.width(dim.width * scale);
+    stage.height(dim.height * scale);
+  }, [scale, dim.width, dim.height, stageRef]);
 
-  const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+  const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if (!isActive) return;
     if (e.target === e.target.getStage()) {
       select(null);
     }
   };
 
   return (
-    <Box ref={containerRef} className="w-full max-w-[960px] mx-auto">
-      <Box className="rounded-lg overflow-hidden shadow-card border border-canvas-border bg-surface">
-        <Stage
-          ref={stageRef}
-          width={STAGE_WIDTH}
-          height={STAGE_HEIGHT}
-          onMouseDown={handleStageClick}
-          onTouchStart={handleStageClick}
-        >
-          <Layer listening={false}>
-            <Rect
-              x={0}
-              y={0}
-              width={STAGE_WIDTH}
-              height={STAGE_HEIGHT}
-              fill={theme.colors.canvasPaper}
-            />
-            <Rect
-              x={0}
-              y={0}
-              width={STAGE_WIDTH}
-              height={STAGE_HEIGHT}
-              fill={theme.colors.canvasOverlay}
-              opacity={0.25}
-            />
-            <Line
-              points={[STAGE_WIDTH / 2, 8, STAGE_WIDTH / 2, STAGE_HEIGHT - 8]}
-              stroke={theme.colors.canvasFoldLine}
-              strokeWidth={2}
-              dash={[6, 6]}
-            />
-          </Layer>
-          <Layer>
-            <Background />
-          </Layer>
-          <Layer>
-            {stickers.map((sticker) => (
-              <StickerImage
-                key={sticker.id}
-                sticker={sticker}
-                isSelected={sticker.id === selectedId}
-                onSelect={() => select(sticker.id)}
-                onChange={(patch) => updateSticker(sticker.id, patch)}
-              />
-            ))}
-          </Layer>
-        </Stage>
+    <Stage
+      ref={stageRef}
+      width={dim.width}
+      height={dim.height}
+      onMouseDown={handleClick}
+      onTouchStart={handleClick}
+    >
+      <Layer listening={false}>
+        <Rect
+          x={0}
+          y={0}
+          width={dim.width}
+          height={dim.height}
+          fill={theme.colors.canvasPaper}
+        />
+        <Rect
+          x={0}
+          y={0}
+          width={dim.width}
+          height={dim.height}
+          fill={theme.colors.canvasOverlay}
+          opacity={0.4}
+        />
+        {bg && <PageBackground src={bg} width={dim.width} height={dim.height} />}
+        {page === PAGE_SPREAD && (
+          <Line
+            points={[dim.width / 2, 8, dim.width / 2, dim.height - 8]}
+            stroke={theme.colors.canvasFoldLine}
+            strokeWidth={2}
+            dash={[6, 6]}
+          />
+        )}
+      </Layer>
+      <Layer>
+        {stickers.map((sticker) => (
+          <StickerImage
+            key={sticker.id}
+            sticker={sticker}
+            isSelected={sticker.id === selectedId}
+            onSelect={() => select(sticker.id)}
+            onChange={(patch) => updateSticker(sticker.id, patch)}
+          />
+        ))}
+      </Layer>
+    </Stage>
+  );
+}
+
+function PageArrow({
+  direction,
+  onClick,
+  disabled,
+}: {
+  direction: "left" | "right";
+  onClick: () => void;
+  disabled: boolean;
+}) {
+  const positionClass = direction === "left" ? "-left-12" : "-right-12";
+  return (
+    <Box
+      as="button"
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={direction === "left" ? "前のページへ" : "次のページへ"}
+      className={`absolute top-1/2 -translate-y-1/2 ${positionClass} w-10 h-10 rounded-pill bg-surface border border-surface-border text-text shadow-soft flex items-center justify-center text-xl leading-none disabled:opacity-30 disabled:cursor-not-allowed hover:bg-surface-muted transition-colors cursor-pointer z-20`}
+    >
+      {direction === "left" ? "‹" : "›"}
+    </Box>
+  );
+}
+
+export default function SealBookCanvas({ stageRef }: Props) {
+  const pageIndex = useStickerStore((s) => s.pageIndex);
+  const nextPage = useStickerStore((s) => s.nextPage);
+  const prevPage = useStickerStore((s) => s.prevPage);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  const frontStageRef = useRef<Konva.Stage>(null);
+  const spreadStageRef = useRef<Konva.Stage>(null);
+  const backStageRef = useRef<Konva.Stage>(null);
+  const stageRefs = [frontStageRef, spreadStageRef, backStageRef];
+
+  useEffect(() => {
+    const onResize = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const next = Math.min((el.clientWidth - ARROW_RESERVE) / STAGE_WIDTH, 1);
+      setScale(next);
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!stageRef) return;
+    stageRef.current = stageRefs[pageIndex].current;
+  }, [pageIndex, stageRef, stageRefs]);
+
+  const activeDim = pageDimensions(pageIndex);
+  const wrapperWidth = activeDim.width * scale;
+  const wrapperHeight = STAGE_HEIGHT * scale;
+
+  const pages = [PAGE_FRONT, PAGE_SPREAD, PAGE_BACK];
+
+  return (
+    <Box ref={containerRef} className="w-full max-w-[1100px] mx-auto">
+      <Box
+        className="relative mx-auto transition-all duration-400 ease-out"
+        style={{ width: wrapperWidth, height: wrapperHeight }}
+      >
+        {pages.map((page) => {
+          const dim = pageDimensions(page);
+          const pageWidth = dim.width * scale;
+          const pageHeight = dim.height * scale;
+          const isActive = pageIndex === page;
+          return (
+            <Box
+              key={page}
+              className="absolute top-0 left-1/2 -translate-x-1/2 transition-opacity duration-400 ease-out"
+              style={{
+                width: pageWidth,
+                height: pageHeight,
+                opacity: isActive ? 1 : 0,
+                pointerEvents: isActive ? "auto" : "none",
+              }}
+            >
+              <Box className="rounded-md overflow-hidden border border-canvas-border shadow-card">
+                <PageStage
+                  page={page}
+                  scale={scale}
+                  stageRef={stageRefs[page]}
+                  isActive={isActive}
+                />
+              </Box>
+              {isActive && <StickerDeleteOverlay scale={scale} page={page} />}
+            </Box>
+          );
+        })}
+
+        <PageArrow
+          direction="left"
+          onClick={prevPage}
+          disabled={pageIndex === PAGE_FRONT}
+        />
+        <PageArrow
+          direction="right"
+          onClick={nextPage}
+          disabled={pageIndex === PAGE_BACK}
+        />
       </Box>
     </Box>
   );
