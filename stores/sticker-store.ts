@@ -7,12 +7,16 @@ import {
   pageDimensions,
 } from "@/lib/types";
 import type { Sticker } from "@/lib/types";
+import { spinePalette } from "@/lib/theme";
+
+const DEFAULT_SPINE_COLOR = spinePalette[0].value;
 
 type State = {
   stickers: Sticker[];
   backgrounds: (string | null)[];
   selectedId: string | null;
   pageIndex: number;
+  spineColor: string;
 };
 
 type Actions = {
@@ -20,6 +24,7 @@ type Actions = {
   updateSticker: (id: string, patch: Partial<Sticker>) => void;
   removeSticker: (id: string) => void;
   setBackgroundForCurrentPage: (src: string | null) => void;
+  setSpineColor: (color: string) => void;
   select: (id: string | null) => void;
   setPage: (index: number) => void;
   nextPage: () => void;
@@ -42,6 +47,7 @@ export const useStickerStore = create<State & Actions>((set) => ({
   backgrounds: emptyBackgrounds(),
   selectedId: null,
   pageIndex: PAGE_SPREAD,
+  spineColor: DEFAULT_SPINE_COLOR,
 
   addSticker: (src, naturalWidth, naturalHeight) =>
     set((state) => {
@@ -81,6 +87,8 @@ export const useStickerStore = create<State & Actions>((set) => ({
       backgrounds: state.backgrounds.map((bg, i) => (i === state.pageIndex ? src : bg)),
     })),
 
+  setSpineColor: (color) => set({ spineColor: color }),
+
   select: (id) => set({ selectedId: id }),
 
   setPage: (index) => set({ pageIndex: clampPage(index), selectedId: null }),
@@ -103,5 +111,6 @@ export const useStickerStore = create<State & Actions>((set) => ({
       backgrounds: emptyBackgrounds(),
       selectedId: null,
       pageIndex: PAGE_SPREAD,
+      spineColor: DEFAULT_SPINE_COLOR,
     }),
 }));

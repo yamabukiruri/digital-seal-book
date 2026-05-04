@@ -18,6 +18,7 @@ import {
   PAGE_BACK,
   PAGE_FRONT,
   PAGE_SPREAD,
+  SPINE_WIDTH,
   STAGE_HEIGHT,
   STAGE_WIDTH,
   pageDimensions,
@@ -82,9 +83,13 @@ function PageStage({
   const select = useStickerStore((s) => s.select);
   const updateSticker = useStickerStore((s) => s.updateSticker);
   const bg = useStickerStore((s) => s.backgrounds[page]);
+  const spineColor = useStickerStore((s) => s.spineColor);
 
   const dim = pageDimensions(page);
   const stickers = allStickers.filter((s) => s.page === page);
+
+  const showSpine = page === PAGE_FRONT || page === PAGE_BACK;
+  const spineX = page === PAGE_FRONT ? 0 : dim.width - SPINE_WIDTH;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -148,6 +153,17 @@ function PageStage({
           />
         ))}
       </Layer>
+      {showSpine && (
+        <Layer listening={false}>
+          <Rect
+            x={spineX}
+            y={0}
+            width={SPINE_WIDTH}
+            height={dim.height}
+            fill={spineColor}
+          />
+        </Layer>
+      )}
     </Stage>
   );
 }

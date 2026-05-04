@@ -25,6 +25,7 @@ export const theme = {
     canvasFoldLine: "#c4d0dc",
     canvasBorder: "#d6dee6",
     canvasShadow: "rgba(30, 58, 95, 0.16)",
+    spineHighlight: "rgba(255, 255, 255, 0.18)",
 
     overlayScrim: "rgba(30, 58, 95, 0.42)",
 
@@ -45,6 +46,17 @@ export const theme = {
 } as const;
 
 export type Theme = typeof theme;
+
+export const spinePalette = [
+  { name: "濃紺", value: "#1e3a5f" },
+  { name: "ブラウン", value: "#8b6f47" },
+  { name: "ボルドー", value: "#6b1e2e" },
+  { name: "深緑", value: "#2f5d3a" },
+  { name: "チャコール", value: "#2c3540" },
+  { name: "ベージュ", value: "#c9b48f" },
+] as const;
+
+export type SpineColor = (typeof spinePalette)[number]["value"];
 
 const toKebab = (value: string) => value.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 

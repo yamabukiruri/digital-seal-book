@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { Button, UploadButton } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
 import SealBookCanvas, { type SealBookCanvasHandle } from "./seal-book-canvas";
+import SpineColorPicker from "./spine-color-picker";
 
 const readImage = (file: File): Promise<{ src: string; width: number; height: number }> =>
   new Promise((resolve, reject) => {
@@ -95,7 +96,8 @@ export default function Editor() {
             画像を貼って、自分だけのシール帳を作ろう
           </Text>
         </Stack>
-        <Stack direction="row" gap="sm">
+        <Stack direction="row" gap="sm" align="center" wrap>
+          <SpineColorPicker />
           <Button variant="ghost" onClick={() => setShowClearConfirm(true)}>
             クリア
           </Button>

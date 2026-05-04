@@ -13,6 +13,7 @@ export const STAGE_WIDTH = 960;
 export const STAGE_HEIGHT = 600;
 export const COVER_WIDTH = 480;
 export const COVER_HEIGHT = 600;
+export const SPINE_WIDTH = 14;
 
 export const PAGE_FRONT = 0;
 export const PAGE_SPREAD = 1;
