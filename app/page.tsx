@@ -1,20 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Box } from "@/components/ui/box";
+import { Text } from "@/components/ui/text";
 
-const Editor = dynamic(() => import("@/components/Editor"), {
+const Editor = dynamic(() => import("@/components/editor"), {
   ssr: false,
   loading: () => (
-    <div className="flex flex-1 items-center justify-center text-zinc-400 text-sm">
-      読み込み中...
-    </div>
+    <Box className="flex flex-1 items-center justify-center">
+      <Text variant="small" tone="faint">
+        読み込み中...
+      </Text>
+    </Box>
   ),
 });
 
 export default function Home() {
   return (
-    <main className="flex flex-1 w-full bg-gradient-to-b from-pink-50 to-white">
+    <Box
+      as="main"
+      className="flex flex-1 w-full bg-gradient-to-b from-page-bg-from to-page-bg-to"
+    >
       <Editor />
-    </main>
+    </Box>
   );
 }

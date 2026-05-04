@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-primary: var(--theme-color-primary);
+  --color-primary-hover: var(--theme-color-primary-hover);
+  --color-primary-soft: var(--theme-color-primary-soft);
+  --color-primary-border: var(--theme-color-primary-border);
+  --color-primary-text: var(--theme-color-primary-text);
+
+  --color-accent: var(--theme-color-accent);
+  --color-accent-hover: var(--theme-color-accent-hover);
+
+  --color-surface: var(--theme-color-surface);
+  --color-surface-muted: var(--theme-color-surface-muted);
+  --color-surface-border: var(--theme-color-surface-border);
+
+  --color-text: var(--theme-color-text);
+  --color-text-muted: var(--theme-color-text-muted);
+  --color-text-faint: var(--theme-color-text-faint);
+
+  --color-page-bg-from: var(--theme-color-page-bg-from);
+  --color-page-bg-to: var(--theme-color-page-bg-to);
+
+  --color-canvas-paper: var(--theme-color-canvas-paper);
+  --color-canvas-overlay: var(--theme-color-canvas-overlay);
+  --color-canvas-fold-line: var(--theme-color-canvas-fold-line);
+  --color-canvas-border: var(--theme-color-canvas-border);
+
+  --radius-sm: var(--theme-radius-sm);
+  --radius-md: var(--theme-radius-md);
+  --radius-lg: var(--theme-radius-lg);
+  --radius-pill: var(--theme-radius-pill);
+
+  --shadow-soft: var(--theme-shadow-soft);
+  --shadow-card: var(--theme-shadow-card);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
 }

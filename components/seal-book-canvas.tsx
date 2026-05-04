@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { Stage, Layer, Rect, Line, Image as KonvaImage } from "react-konva";
 import useImage from "use-image";
 import type Konva from "konva";
-import { useStickerStore } from "@/stores/stickerStore";
+import { useStickerStore } from "@/stores/sticker-store";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "@/lib/types";
-import StickerImage from "./StickerImage";
+import { theme } from "@/lib/theme";
+import { Box } from "@/components/ui/box";
+import StickerImage from "./sticker-image";
 
 type Props = {
   stageRef: React.RefObject<Konva.Stage | null>;
@@ -62,8 +64,8 @@ export default function SealBookCanvas({ stageRef }: Props) {
   };
 
   return (
-    <div ref={containerRef} className="w-full max-w-[960px] mx-auto">
-      <div className="rounded-2xl overflow-hidden shadow-lg border border-pink-200/60 bg-white">
+    <Box ref={containerRef} className="w-full max-w-[960px] mx-auto">
+      <Box className="rounded-lg overflow-hidden shadow-card border border-canvas-border bg-surface">
         <Stage
           ref={stageRef}
           width={STAGE_WIDTH}
@@ -72,11 +74,24 @@ export default function SealBookCanvas({ stageRef }: Props) {
           onTouchStart={handleStageClick}
         >
           <Layer listening={false}>
-            <Rect x={0} y={0} width={STAGE_WIDTH} height={STAGE_HEIGHT} fill="#fffaf3" />
-            <Rect x={0} y={0} width={STAGE_WIDTH} height={STAGE_HEIGHT} fill="#fde7f0" opacity={0.25} />
+            <Rect
+              x={0}
+              y={0}
+              width={STAGE_WIDTH}
+              height={STAGE_HEIGHT}
+              fill={theme.colors.canvasPaper}
+            />
+            <Rect
+              x={0}
+              y={0}
+              width={STAGE_WIDTH}
+              height={STAGE_HEIGHT}
+              fill={theme.colors.canvasOverlay}
+              opacity={0.25}
+            />
             <Line
               points={[STAGE_WIDTH / 2, 8, STAGE_WIDTH / 2, STAGE_HEIGHT - 8]}
-              stroke="#e9c8d5"
+              stroke={theme.colors.canvasFoldLine}
               strokeWidth={2}
               dash={[6, 6]}
             />
@@ -96,7 +111,7 @@ export default function SealBookCanvas({ stageRef }: Props) {
             ))}
           </Layer>
         </Stage>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
