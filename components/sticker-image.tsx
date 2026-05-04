@@ -38,6 +38,9 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
         draggable
         onClick={onSelect}
         onTap={onSelect}
+        onDragMove={(e) => {
+          onChange({ x: e.target.x(), y: e.target.y() });
+        }}
         onDragEnd={(e) => {
           onChange({ x: e.target.x(), y: e.target.y() });
         }}
