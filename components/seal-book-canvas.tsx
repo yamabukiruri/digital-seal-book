@@ -15,6 +15,7 @@ import {
 } from "@/lib/types";
 import { theme } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
+import { Text } from "@/components/ui/text";
 import StickerImage from "./sticker-image";
 import StickerDeleteOverlay from "./sticker-delete-overlay";
 
@@ -187,8 +188,7 @@ export default function SealBookCanvas({ stageRef }: Props) {
     stageRef.current = stageRefs[pageIndex].current;
   }, [pageIndex, stageRef, stageRefs]);
 
-  const activeDim = pageDimensions(pageIndex);
-  const wrapperWidth = activeDim.width * scale;
+  const wrapperWidth = STAGE_WIDTH * scale;
   const wrapperHeight = STAGE_HEIGHT * scale;
 
   const pages = [PAGE_FRONT, PAGE_SPREAD, PAGE_BACK];
@@ -196,7 +196,7 @@ export default function SealBookCanvas({ stageRef }: Props) {
   return (
     <Box ref={containerRef} className="w-full max-w-[1100px] mx-auto">
       <Box
-        className="relative mx-auto transition-all duration-400 ease-out"
+        className="relative mx-auto"
         style={{ width: wrapperWidth, height: wrapperHeight }}
       >
         {pages.map((page) => {
@@ -239,6 +239,41 @@ export default function SealBookCanvas({ stageRef }: Props) {
           disabled={pageIndex === PAGE_BACK}
         />
       </Box>
+
+      <PageIndicator wrapperWidth={wrapperWidth} pageIndex={pageIndex} />
+    </Box>
+  );
+}
+
+function PageIndicator({
+  wrapperWidth,
+  pageIndex,
+}: {
+  wrapperWidth: number;
+  pageIndex: number;
+}) {
+  if (pageIndex === PAGE_SPREAD) {
+    return (
+      <Box className="mx-auto pt-3 flex" style={{ width: wrapperWidth }}>
+        <Box className="w-1/2 flex justify-center">
+          <Text variant="small" tone="muted">
+            1
+          </Text>
+        </Box>
+        <Box className="w-1/2 flex justify-center">
+          <Text variant="small" tone="muted">
+            2
+          </Text>
+        </Box>
+      </Box>
+    );
+  }
+  const label = pageIndex === PAGE_FRONT ? "表紙" : "裏表紙";
+  return (
+    <Box className="mx-auto pt-3 flex justify-center" style={{ width: wrapperWidth }}>
+      <Text variant="small" tone="muted">
+        {label}
+      </Text>
     </Box>
   );
 }
