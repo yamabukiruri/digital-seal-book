@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -74,16 +75,17 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
   const stageRef = useRef<Konva.Stage>(null);
   const [scale, setScale] = useState(1);
 
-  useEffect(() => {
-    const onResize = () => {
-      const el = containerRef.current;
-      if (!el) return;
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
       const next = Math.min(el.clientWidth / canvasSize.width, 1);
       setScale(next);
     };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [canvasSize.width]);
 
   useEffect(() => {

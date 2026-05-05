@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -258,16 +259,17 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
     []
   );
 
-  useEffect(() => {
-    const onResize = () => {
-      const el = containerRef.current;
-      if (!el) return;
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
       const next = Math.min((el.clientWidth - ARROW_RESERVE) / STAGE_WIDTH, 1);
       setScale(next);
     };
-    onResize();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useImperativeHandle(
