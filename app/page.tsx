@@ -8,7 +8,7 @@ import { Text } from "@/components/ui/text";
 import Navbar from "@/components/navbar";
 import { useAppStore } from "@/stores/app-store";
 
-const BookEditor = dynamic(() => import("@/components/book-editor"), {
+const BookEditor = dynamic(() => import("@/components/book/book-editor"), {
   ssr: false,
   loading: () => <EditorLoading />,
 });

@@ -27,9 +27,9 @@ import { theme } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
 import { Text } from "@/components/ui/text";
 import { generatePageSlideshowGif } from "@/lib/gif";
-import StickerImage from "./sticker-image";
-import StickerDeleteOverlay from "./sticker-delete-overlay";
-import StickerMotionOverlay from "./sticker-motion-overlay";
+import StickerImage from "../sticker-image";
+import StickerDeleteOverlay from "../sticker-delete-overlay";
+import StickerMotionOverlay from "../sticker-motion-overlay";
 
 const ARROW_RESERVE = 96;
 
