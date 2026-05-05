@@ -12,14 +12,27 @@ import useImage from "use-image";
 import type Konva from "konva";
 import { useCollageStore } from "@/stores/collage-store";
 import { theme } from "@/lib/theme";
+import { generatePageSlideshowGif } from "@/lib/gif";
 import { Box } from "@/components/ui/box";
 import StickerImage from "../sticker-image";
 import StickerDeleteOverlay from "../sticker-delete-overlay";
 import StickerMotionOverlay from "../sticker-motion-overlay";
 
+const STATIC_HOLD_MS = 2000;
+
 export interface CollageCanvasHandle {
   exportPng: () => void;
+  exportGif: () => Promise<void>;
 }
+
+const triggerDownload = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 function CanvasBackground({
   src,
@@ -99,8 +112,32 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
           link.click();
         });
       },
+      exportGif: async () => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        select(null);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
+        const allStickers = useCollageStore.getState().stickers;
+        const animated = allStickers.filter((s) => s.motion !== "none");
+        const blob = await generatePageSlideshowGif(
+          [
+            {
+              stage,
+              pageWidth: canvasSize.width,
+              pageHeight: canvasSize.height,
+              delayMs: STATIC_HOLD_MS,
+              animatedStickers: animated,
+            },
+          ],
+          scale,
+          { width: canvasSize.width, height: canvasSize.height },
+        );
+        triggerDownload(blob, `collage-${Date.now()}.gif`);
+      },
     }),
-    [scale, select],
+    [scale, select, canvasSize.width, canvasSize.height],
   );
 
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {

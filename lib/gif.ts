@@ -17,6 +17,16 @@ export type GifFrameSpec = {
   animatedStickers?: Sticker[];
 };
 
+export type GifTargetSize = {
+  width: number;
+  height: number;
+};
+
+const DEFAULT_TARGET: GifTargetSize = {
+  width: STAGE_WIDTH,
+  height: STAGE_HEIGHT,
+};
+
 const TRANSITION_FRAME_COUNT = 6;
 const TRANSITION_FRAME_DELAY_MS = 50;
 
@@ -35,24 +45,25 @@ const compositeStageToTarget = (
   pageWidth: number,
   pageHeight: number,
   delayMs: number,
+  target: GifTargetSize,
 ): Capture | null => {
-  const target = document.createElement("canvas");
-  target.width = STAGE_WIDTH;
-  target.height = STAGE_HEIGHT;
-  const ctx = target.getContext("2d");
+  const canvas = document.createElement("canvas");
+  canvas.width = target.width;
+  canvas.height = target.height;
+  const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
   const pixelRatio = scale > 0 ? 1 / scale : 1;
   const stageCanvas = stage.toCanvas({ pixelRatio });
 
   ctx.fillStyle = theme.colors.surface;
-  ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
-  const dx = (STAGE_WIDTH - pageWidth) / 2;
-  const dy = (STAGE_HEIGHT - pageHeight) / 2;
+  ctx.fillRect(0, 0, target.width, target.height);
+  const dx = (target.width - pageWidth) / 2;
+  const dy = (target.height - pageHeight) / 2;
   ctx.drawImage(stageCanvas, dx, dy, pageWidth, pageHeight);
 
   return {
-    canvas: target,
+    canvas,
     pageX: dx,
     pageY: dy,
     pageWidth,
@@ -86,7 +97,11 @@ const restoreNodes = (stage: Konva.Stage, stickers: Sticker[]) => {
   stage.batchDraw();
 };
 
-const captureFrame = (frame: GifFrameSpec, scale: number): Capture[] => {
+const captureFrame = (
+  frame: GifFrameSpec,
+  scale: number,
+  target: GifTargetSize,
+): Capture[] => {
   if (!frame.stage) return [];
 
   const animated = frame.animatedStickers?.filter((s) => s.motion !== "none") ?? [];
@@ -97,6 +112,7 @@ const captureFrame = (frame: GifFrameSpec, scale: number): Capture[] => {
       frame.pageWidth,
       frame.pageHeight,
       frame.delayMs,
+      target,
     );
     return single ? [single] : [];
   }
@@ -111,6 +127,7 @@ const captureFrame = (frame: GifFrameSpec, scale: number): Capture[] => {
       frame.pageWidth,
       frame.pageHeight,
       MOTION_FRAME_DELAY_MS,
+      target,
     );
     if (cap) captures.push(cap);
   }
@@ -121,14 +138,15 @@ const captureFrame = (frame: GifFrameSpec, scale: number): Capture[] => {
 export async function generatePageSlideshowGif(
   frames: GifFrameSpec[],
   scale: number,
+  target: GifTargetSize = DEFAULT_TARGET,
 ): Promise<Blob> {
-  const groups: Capture[][] = frames.map((f) => captureFrame(f, scale));
+  const groups: Capture[][] = frames.map((f) => captureFrame(f, scale, target));
   const nonEmpty = groups.filter((g) => g.length > 0);
   if (nonEmpty.length === 0) throw new Error("No frames to encode");
 
   const blend = document.createElement("canvas");
-  blend.width = STAGE_WIDTH;
-  blend.height = STAGE_HEIGHT;
+  blend.width = target.width;
+  blend.height = target.height;
   const blendCtx = blend.getContext("2d");
   if (!blendCtx) throw new Error("Cannot get 2d canvas context");
 
@@ -137,11 +155,11 @@ export async function generatePageSlideshowGif(
   const writeCanvas = (canvas: HTMLCanvasElement, delayMs: number) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const imageData = ctx.getImageData(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+    const imageData = ctx.getImageData(0, 0, target.width, target.height);
     const rgba = new Uint8ClampedArray(imageData.data);
     const palette = quantize(rgba, 256);
     const indexed = applyPalette(rgba, palette);
-    gif.writeFrame(indexed, STAGE_WIDTH, STAGE_HEIGHT, {
+    gif.writeFrame(indexed, target.width, target.height, {
       palette,
       delay: delayMs,
     });
@@ -167,7 +185,7 @@ export async function generatePageSlideshowGif(
       const opacity = 1 - progress;
 
       blendCtx.fillStyle = theme.colors.surface;
-      blendCtx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+      blendCtx.fillRect(0, 0, target.width, target.height);
       blendCtx.drawImage(nextFirst.canvas, 0, 0);
 
       blendCtx.save();

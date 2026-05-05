@@ -33,6 +33,7 @@ export default function CollageEditor() {
   const background = useCollageStore((s) => s.background);
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isExportingGif, setIsExportingGif] = useState(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") return;
@@ -64,6 +65,19 @@ export default function CollageEditor() {
     canvasRef.current?.exportPng();
   };
 
+  const exportGif = async () => {
+    if (isExportingGif) return;
+    setIsExportingGif(true);
+    try {
+      await canvasRef.current?.exportGif();
+    } catch (err) {
+      console.error(err);
+      alert("GIFの生成に失敗しました");
+    } finally {
+      setIsExportingGif(false);
+    }
+  };
+
   return (
     <Stack as="section" gap="md" className="w-full p-4 sm:p-6">
       <Stack
@@ -89,6 +103,9 @@ export default function CollageEditor() {
           </Button>
           <Button variant="primary" onClick={exportPng}>
             PNGで保存
+          </Button>
+          <Button variant="primary" onClick={exportGif} disabled={isExportingGif}>
+            {isExportingGif ? "GIF生成中..." : "GIFで保存"}
           </Button>
         </Stack>
       </Stack>
