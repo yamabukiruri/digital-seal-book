@@ -47,6 +47,17 @@ export const theme = {
 
 export type Theme = typeof theme;
 
+// Tailwind v4 のデフォルトブレークポイントと一致させた数値定義。
+// JS から参照する場合はこちら、CSS は Tailwind の sm:/md:/lg:/xl: utilities を使う。
+export const breakpoints = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+} as const;
+
+export type Breakpoint = keyof typeof breakpoints;
+
 export const spinePalette = [
   { name: "濃紺", value: "#1e3a5f" },
   { name: "ブラウン", value: "#8b6f47" },
