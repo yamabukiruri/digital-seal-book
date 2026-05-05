@@ -1,0 +1,181 @@
+"use client";
+
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { Stage, Layer, Rect, Image as KonvaImage } from "react-konva";
+import useImage from "use-image";
+import type Konva from "konva";
+import { useCollageStore } from "@/stores/collage-store";
+import { theme } from "@/lib/theme";
+import { Box } from "@/components/ui/box";
+import StickerImage from "../sticker-image";
+import StickerDeleteOverlay from "../sticker-delete-overlay";
+import StickerMotionOverlay from "../sticker-motion-overlay";
+
+export interface CollageCanvasHandle {
+  exportPng: () => void;
+}
+
+function CanvasBackground({
+  src,
+  width,
+  height,
+}: {
+  src: string;
+  width: number;
+  height: number;
+}) {
+  const [img] = useImage(src, "anonymous");
+  if (!img) return null;
+  const ratio = Math.max(width / img.width, height / img.height);
+  const w = img.width * ratio;
+  const h = img.height * ratio;
+  return (
+    <KonvaImage
+      image={img}
+      x={(width - w) / 2}
+      y={(height - h) / 2}
+      width={w}
+      height={h}
+      listening={false}
+    />
+  );
+}
+
+const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
+  const canvasSize = useCollageStore((s) => s.canvasSize);
+  const stickers = useCollageStore((s) => s.stickers);
+  const selectedId = useCollageStore((s) => s.selectedId);
+  const select = useCollageStore((s) => s.select);
+  const updateSticker = useCollageStore((s) => s.updateSticker);
+  const removeSticker = useCollageStore((s) => s.removeSticker);
+  const setStickerMotion = useCollageStore((s) => s.setStickerMotion);
+  const background = useCollageStore((s) => s.background);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const onResize = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const next = Math.min(el.clientWidth / canvasSize.width, 1);
+      setScale(next);
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [canvasSize.width]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.scale({ x: scale, y: scale });
+    stage.width(canvasSize.width * scale);
+    stage.height(canvasSize.height * scale);
+  }, [scale, canvasSize.width, canvasSize.height]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      exportPng: () => {
+        const stage = stageRef.current;
+        if (!stage) return;
+        select(null);
+        requestAnimationFrame(() => {
+          const dataUrl = stage.toDataURL({
+            pixelRatio: 2 / Math.max(scale, 0.01),
+            mimeType: "image/png",
+          });
+          const link = document.createElement("a");
+          link.href = dataUrl;
+          link.download = `collage-${Date.now()}.png`;
+          link.click();
+        });
+      },
+    }),
+    [scale, select],
+  );
+
+  const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if (e.target === e.target.getStage()) {
+      select(null);
+    }
+  };
+
+  const selectedSticker = stickers.find((s) => s.id === selectedId) ?? null;
+
+  return (
+    <Box
+      ref={containerRef}
+      className="w-full mx-auto"
+      style={{ maxWidth: canvasSize.width }}
+    >
+      <Box
+        className="relative mx-auto"
+        style={{
+          width: canvasSize.width * scale,
+          height: canvasSize.height * scale,
+        }}
+      >
+        <Box className="rounded-md overflow-hidden border border-canvas-border shadow-card">
+          <Stage
+            ref={stageRef}
+            width={canvasSize.width}
+            height={canvasSize.height}
+            onMouseDown={handleClick}
+            onTouchStart={handleClick}
+          >
+            <Layer listening={false}>
+              <Rect
+                x={0}
+                y={0}
+                width={canvasSize.width}
+                height={canvasSize.height}
+                fill={theme.colors.canvasPaper}
+              />
+              {background && (
+                <CanvasBackground
+                  src={background}
+                  width={canvasSize.width}
+                  height={canvasSize.height}
+                />
+              )}
+            </Layer>
+            <Layer>
+              {stickers.map((sticker) => (
+                <StickerImage
+                  key={sticker.id}
+                  sticker={sticker}
+                  isSelected={sticker.id === selectedId}
+                  onSelect={() => select(sticker.id)}
+                  onChange={(patch) => updateSticker(sticker.id, patch)}
+                />
+              ))}
+            </Layer>
+          </Stage>
+        </Box>
+        <StickerDeleteOverlay
+          sticker={selectedSticker}
+          scale={scale}
+          onRemove={removeSticker}
+        />
+        <StickerMotionOverlay
+          sticker={selectedSticker}
+          scale={scale}
+          onSetMotion={setStickerMotion}
+        />
+      </Box>
+    </Box>
+  );
+});
+
+CollageCanvas.displayName = "CollageCanvas";
+
+export default CollageCanvas;
