@@ -1,3 +1,5 @@
+export type Motion = "none" | "wobble" | "float" | "pulse";
+
 export type Sticker = {
   id: string;
   src: string;
@@ -7,6 +9,7 @@ export type Sticker = {
   height: number;
   rotation: number;
   page: number;
+  motion: Motion;
 };
 
 export const STAGE_WIDTH = 960;

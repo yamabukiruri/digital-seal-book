@@ -3,8 +3,9 @@
 import { useEffect, useRef } from "react";
 import { Image as KonvaImage, Transformer } from "react-konva";
 import useImage from "use-image";
-import type Konva from "konva";
+import Konva from "konva";
 import type { Sticker } from "@/lib/types";
+import { motionTransformAt } from "@/lib/motion";
 
 type Props = {
   sticker: Sticker;
@@ -17,6 +18,11 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
   const [img] = useImage(sticker.src, "anonymous");
   const shapeRef = useRef<Konva.Image>(null);
   const trRef = useRef<Konva.Transformer>(null);
+  const baseRef = useRef(sticker);
+
+  useEffect(() => {
+    baseRef.current = sticker;
+  }, [sticker]);
 
   useEffect(() => {
     if (isSelected && trRef.current && shapeRef.current) {
@@ -25,10 +31,41 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
     }
   }, [isSelected]);
 
+  useEffect(() => {
+    if (isSelected) return;
+    if (sticker.motion === "none") return;
+    const node = shapeRef.current;
+    if (!node) return;
+    const layer = node.getLayer();
+    if (!layer) return;
+
+    const anim = new Konva.Animation((frame) => {
+      if (!frame) return;
+      const base = baseRef.current;
+      const t = motionTransformAt(base.motion, frame.time);
+      node.rotation(base.rotation + t.rotationOffsetDeg);
+      node.y(base.y + t.yOffsetPx);
+      node.scaleX(t.scale);
+      node.scaleY(t.scale);
+    }, layer);
+    anim.start();
+
+    return () => {
+      anim.stop();
+      const base = baseRef.current;
+      node.rotation(base.rotation);
+      node.y(base.y);
+      node.scaleX(1);
+      node.scaleY(1);
+      layer.batchDraw();
+    };
+  }, [sticker.motion, isSelected]);
+
   return (
     <>
       <KonvaImage
         ref={shapeRef}
+        id={sticker.id}
         image={img}
         x={sticker.x}
         y={sticker.y}

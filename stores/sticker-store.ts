@@ -6,7 +6,7 @@ import {
   TOTAL_PAGES,
   pageDimensions,
 } from "@/lib/types";
-import type { Sticker } from "@/lib/types";
+import type { Motion, Sticker } from "@/lib/types";
 import { spinePalette } from "@/lib/theme";
 
 const DEFAULT_SPINE_COLOR = spinePalette[0].value;
@@ -23,6 +23,7 @@ type Actions = {
   addSticker: (src: string, naturalWidth: number, naturalHeight: number) => void;
   updateSticker: (id: string, patch: Partial<Sticker>) => void;
   removeSticker: (id: string) => void;
+  setStickerMotion: (id: string, motion: Motion) => void;
   setBackgroundForCurrentPage: (src: string | null) => void;
   setSpineColor: (color: string) => void;
   select: (id: string | null) => void;
@@ -64,6 +65,7 @@ export const useStickerStore = create<State & Actions>((set) => ({
         y: dim.height / 2 - height / 2,
         rotation: 0,
         page,
+        motion: "none",
       };
       return {
         stickers: [...state.stickers, sticker],
@@ -80,6 +82,11 @@ export const useStickerStore = create<State & Actions>((set) => ({
     set((state) => ({
       stickers: state.stickers.filter((s) => s.id !== id),
       selectedId: state.selectedId === id ? null : state.selectedId,
+    })),
+
+  setStickerMotion: (id, motion) =>
+    set((state) => ({
+      stickers: state.stickers.map((s) => (s.id === id ? { ...s, motion } : s)),
     })),
 
   setBackgroundForCurrentPage: (src) =>

@@ -29,6 +29,7 @@ import { Text } from "@/components/ui/text";
 import { generatePageSlideshowGif } from "@/lib/gif";
 import StickerImage from "./sticker-image";
 import StickerDeleteOverlay from "./sticker-delete-overlay";
+import StickerMotionOverlay from "./sticker-motion-overlay";
 
 const ARROW_RESERVE = 96;
 
@@ -288,6 +289,9 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve())
         );
+        const allStickers = useStickerStore.getState().stickers;
+        const animatedByPage = (page: number) =>
+          allStickers.filter((s) => s.page === page && s.motion !== "none");
         const blob = await generatePageSlideshowGif(
           [
             {
@@ -295,18 +299,21 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
               pageWidth: COVER_WIDTH,
               pageHeight: COVER_HEIGHT,
               delayMs: FRONT_DELAY_MS,
+              animatedStickers: animatedByPage(PAGE_FRONT),
             },
             {
               stage: spreadStageRef.current,
               pageWidth: STAGE_WIDTH,
               pageHeight: STAGE_HEIGHT,
               delayMs: SPREAD_DELAY_MS,
+              animatedStickers: animatedByPage(PAGE_SPREAD),
             },
             {
               stage: backStageRef.current,
               pageWidth: COVER_WIDTH,
               pageHeight: COVER_HEIGHT,
               delayMs: BACK_DELAY_MS,
+              animatedStickers: animatedByPage(PAGE_BACK),
             },
           ],
           scale
@@ -352,7 +359,12 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
                   isActive={isActive}
                 />
               </Box>
-              {isActive && <StickerDeleteOverlay scale={scale} page={page} />}
+              {isActive && (
+                <>
+                  <StickerDeleteOverlay scale={scale} page={page} />
+                  <StickerMotionOverlay scale={scale} page={page} />
+                </>
+              )}
             </Box>
           );
         })}

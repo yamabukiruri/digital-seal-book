@@ -1,13 +1,20 @@
 import type Konva from "konva";
 import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import { STAGE_HEIGHT, STAGE_WIDTH } from "./types";
+import type { Sticker } from "./types";
 import { theme } from "./theme";
+import {
+  MOTION_FRAME_COUNT,
+  MOTION_FRAME_DELAY_MS,
+  motionTransformAt,
+} from "./motion";
 
 export type GifFrameSpec = {
   stage: Konva.Stage | null;
   pageWidth: number;
   pageHeight: number;
   delayMs: number;
+  animatedStickers?: Sticker[];
 };
 
 const TRANSITION_FRAME_COUNT = 6;
@@ -22,8 +29,13 @@ type Capture = {
   delayMs: number;
 };
 
-const captureFrame = (frame: GifFrameSpec, scale: number): Capture | null => {
-  if (!frame.stage) return null;
+const compositeStageToTarget = (
+  stage: Konva.Stage,
+  scale: number,
+  pageWidth: number,
+  pageHeight: number,
+  delayMs: number,
+): Capture | null => {
   const target = document.createElement("canvas");
   target.width = STAGE_WIDTH;
   target.height = STAGE_HEIGHT;
@@ -31,34 +43,88 @@ const captureFrame = (frame: GifFrameSpec, scale: number): Capture | null => {
   if (!ctx) return null;
 
   const pixelRatio = scale > 0 ? 1 / scale : 1;
-  const stageCanvas = frame.stage.toCanvas({ pixelRatio });
+  const stageCanvas = stage.toCanvas({ pixelRatio });
 
   ctx.fillStyle = theme.colors.surface;
   ctx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
-  const dx = (STAGE_WIDTH - frame.pageWidth) / 2;
-  const dy = (STAGE_HEIGHT - frame.pageHeight) / 2;
-  ctx.drawImage(stageCanvas, dx, dy, frame.pageWidth, frame.pageHeight);
+  const dx = (STAGE_WIDTH - pageWidth) / 2;
+  const dy = (STAGE_HEIGHT - pageHeight) / 2;
+  ctx.drawImage(stageCanvas, dx, dy, pageWidth, pageHeight);
 
   return {
     canvas: target,
     pageX: dx,
     pageY: dy,
-    pageWidth: frame.pageWidth,
-    pageHeight: frame.pageHeight,
-    delayMs: frame.delayMs,
+    pageWidth,
+    pageHeight,
+    delayMs,
   };
+};
+
+const applyMotionToNodes = (stage: Konva.Stage, stickers: Sticker[], timeMs: number) => {
+  for (const sticker of stickers) {
+    const node = stage.findOne(`#${sticker.id}`);
+    if (!node) continue;
+    const transform = motionTransformAt(sticker.motion, timeMs);
+    node.rotation(sticker.rotation + transform.rotationOffsetDeg);
+    node.y(sticker.y + transform.yOffsetPx);
+    node.scaleX(transform.scale);
+    node.scaleY(transform.scale);
+  }
+  stage.batchDraw();
+};
+
+const restoreNodes = (stage: Konva.Stage, stickers: Sticker[]) => {
+  for (const sticker of stickers) {
+    const node = stage.findOne(`#${sticker.id}`);
+    if (!node) continue;
+    node.rotation(sticker.rotation);
+    node.y(sticker.y);
+    node.scaleX(1);
+    node.scaleY(1);
+  }
+  stage.batchDraw();
+};
+
+const captureFrame = (frame: GifFrameSpec, scale: number): Capture[] => {
+  if (!frame.stage) return [];
+
+  const animated = frame.animatedStickers?.filter((s) => s.motion !== "none") ?? [];
+  if (animated.length === 0) {
+    const single = compositeStageToTarget(
+      frame.stage,
+      scale,
+      frame.pageWidth,
+      frame.pageHeight,
+      frame.delayMs,
+    );
+    return single ? [single] : [];
+  }
+
+  const captures: Capture[] = [];
+  for (let i = 0; i < MOTION_FRAME_COUNT; i++) {
+    const t = i * MOTION_FRAME_DELAY_MS;
+    applyMotionToNodes(frame.stage, animated, t);
+    const cap = compositeStageToTarget(
+      frame.stage,
+      scale,
+      frame.pageWidth,
+      frame.pageHeight,
+      MOTION_FRAME_DELAY_MS,
+    );
+    if (cap) captures.push(cap);
+  }
+  restoreNodes(frame.stage, animated);
+  return captures;
 };
 
 export async function generatePageSlideshowGif(
   frames: GifFrameSpec[],
   scale: number,
 ): Promise<Blob> {
-  const captures: Capture[] = [];
-  for (const frame of frames) {
-    const capture = captureFrame(frame, scale);
-    if (capture) captures.push(capture);
-  }
-  if (captures.length === 0) throw new Error("No frames to encode");
+  const groups: Capture[][] = frames.map((f) => captureFrame(f, scale));
+  const nonEmpty = groups.filter((g) => g.length > 0);
+  if (nonEmpty.length === 0) throw new Error("No frames to encode");
 
   const blend = document.createElement("canvas");
   blend.width = STAGE_WIDTH;
@@ -81,14 +147,20 @@ export async function generatePageSlideshowGif(
     });
   };
 
-  for (let i = 0; i < captures.length; i++) {
-    const cap = captures[i];
-    writeCanvas(cap.canvas, cap.delayMs);
+  for (let g = 0; g < nonEmpty.length; g++) {
+    const group = nonEmpty[g];
 
-    const next = captures[i + 1];
-    if (!next) continue;
+    for (const cap of group) {
+      writeCanvas(cap.canvas, cap.delayMs);
+    }
 
-    const anchorX = cap.pageX;
+    const nextGroup = nonEmpty[g + 1];
+    if (!nextGroup) continue;
+
+    const lastCap = group[group.length - 1];
+    const nextFirst = nextGroup[0];
+    const anchorX = lastCap.pageX;
+
     for (let k = 1; k <= TRANSITION_FRAME_COUNT; k++) {
       const progress = k / (TRANSITION_FRAME_COUNT + 1);
       const scaleX = 1 - progress;
@@ -96,7 +168,7 @@ export async function generatePageSlideshowGif(
 
       blendCtx.fillStyle = theme.colors.surface;
       blendCtx.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
-      blendCtx.drawImage(next.canvas, 0, 0);
+      blendCtx.drawImage(nextFirst.canvas, 0, 0);
 
       blendCtx.save();
       blendCtx.globalAlpha = opacity;
@@ -104,15 +176,15 @@ export async function generatePageSlideshowGif(
       blendCtx.scale(scaleX, 1);
       blendCtx.translate(-anchorX, 0);
       blendCtx.drawImage(
-        cap.canvas,
-        cap.pageX,
-        cap.pageY,
-        cap.pageWidth,
-        cap.pageHeight,
-        cap.pageX,
-        cap.pageY,
-        cap.pageWidth,
-        cap.pageHeight,
+        lastCap.canvas,
+        lastCap.pageX,
+        lastCap.pageY,
+        lastCap.pageWidth,
+        lastCap.pageHeight,
+        lastCap.pageX,
+        lastCap.pageY,
+        lastCap.pageWidth,
+        lastCap.pageHeight,
       );
       blendCtx.restore();
 
