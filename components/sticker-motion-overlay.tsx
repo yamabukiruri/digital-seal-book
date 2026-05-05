@@ -1,23 +1,18 @@
 "use client";
 
-import { useStickerStore } from "@/stores/sticker-store";
 import { motionLongLabel, motionShortLabel } from "@/lib/motion";
-import type { Motion } from "@/lib/types";
+import type { Motion, Sticker } from "@/lib/types";
 import { Box } from "@/components/ui/box";
 
 type Props = {
+  sticker: Sticker | null;
   scale: number;
-  page: number;
+  onSetMotion: (id: string, motion: Motion) => void;
 };
 
 const MOTIONS: Motion[] = ["none", "wobble", "float", "pulse"];
 
-export default function StickerMotionOverlay({ scale, page }: Props) {
-  const stickers = useStickerStore((s) => s.stickers);
-  const selectedId = useStickerStore((s) => s.selectedId);
-  const setStickerMotion = useStickerStore((s) => s.setStickerMotion);
-
-  const sticker = stickers.find((s) => s.id === selectedId && s.page === page);
+export default function StickerMotionOverlay({ sticker, scale, onSetMotion }: Props) {
   if (!sticker) return null;
 
   const left = (sticker.x + sticker.width / 2) * scale;
@@ -40,7 +35,7 @@ export default function StickerMotionOverlay({ scale, page }: Props) {
             title={motionLongLabel[m]}
             onClick={(e: React.MouseEvent) => {
               e.stopPropagation();
-              setStickerMotion(sticker.id, m);
+              onSetMotion(sticker.id, m);
             }}
             className={`w-7 h-7 rounded-pill text-xs font-medium flex items-center justify-center transition-colors cursor-pointer ${
               active

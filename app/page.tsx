@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Box } from "@/components/ui/box";
 import { Text } from "@/components/ui/text";
 
-const Editor = dynamic(() => import("@/components/editor"), {
+const BookEditor = dynamic(() => import("@/components/book-editor"), {
   ssr: false,
   loading: () => (
     <Box className="flex flex-1 items-center justify-center">
@@ -21,7 +21,7 @@ export default function Home() {
       as="main"
       className="flex flex-1 w-full bg-gradient-to-b from-page-bg-from to-page-bg-to"
     >
-      <Editor />
+      <BookEditor />
     </Box>
   );
 }

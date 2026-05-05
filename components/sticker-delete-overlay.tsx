@@ -1,19 +1,15 @@
 "use client";
 
-import { useStickerStore } from "@/stores/sticker-store";
+import type { Sticker } from "@/lib/types";
 import { Box } from "@/components/ui/box";
 
 type Props = {
+  sticker: Sticker | null;
   scale: number;
-  page: number;
+  onRemove: (id: string) => void;
 };
 
-export default function StickerDeleteOverlay({ scale, page }: Props) {
-  const stickers = useStickerStore((s) => s.stickers);
-  const selectedId = useStickerStore((s) => s.selectedId);
-  const removeSticker = useStickerStore((s) => s.removeSticker);
-
-  const sticker = stickers.find((s) => s.id === selectedId && s.page === page);
+export default function StickerDeleteOverlay({ sticker, scale, onRemove }: Props) {
   if (!sticker) return null;
 
   const radians = (sticker.rotation * Math.PI) / 180;
@@ -26,7 +22,7 @@ export default function StickerDeleteOverlay({ scale, page }: Props) {
       type="button"
       onClick={(e: React.MouseEvent) => {
         e.stopPropagation();
-        removeSticker(sticker.id);
+        onRemove(sticker.id);
       }}
       aria-label="シールを削除"
       className="absolute -translate-x-1/2 -translate-y-1/2 rounded-pill bg-danger text-surface text-xs font-bold w-6 h-6 flex items-center justify-center shadow-soft hover:bg-danger-hover transition-colors cursor-pointer z-10"

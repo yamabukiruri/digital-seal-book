@@ -11,7 +11,7 @@ import {
 import { Stage, Layer, Rect, Line, Image as KonvaImage } from "react-konva";
 import useImage from "use-image";
 import type Konva from "konva";
-import { useStickerStore } from "@/stores/sticker-store";
+import { useBookStore } from "@/stores/book-store";
 import {
   COVER_HEIGHT,
   COVER_WIDTH,
@@ -79,12 +79,12 @@ function PageStage({
   stageRef: React.RefObject<Konva.Stage | null>;
   isActive: boolean;
 }) {
-  const allStickers = useStickerStore((s) => s.stickers);
-  const selectedId = useStickerStore((s) => s.selectedId);
-  const select = useStickerStore((s) => s.select);
-  const updateSticker = useStickerStore((s) => s.updateSticker);
-  const bg = useStickerStore((s) => s.backgrounds[page]);
-  const spineColor = useStickerStore((s) => s.spineColor);
+  const allStickers = useBookStore((s) => s.stickers);
+  const selectedId = useBookStore((s) => s.selectedId);
+  const select = useBookStore((s) => s.select);
+  const updateSticker = useBookStore((s) => s.updateSticker);
+  const bg = useBookStore((s) => s.backgrounds[page]);
+  const spineColor = useBookStore((s) => s.spineColor);
 
   const dim = pageDimensions(page);
   const stickers = allStickers.filter((s) => s.page === page);
@@ -239,10 +239,14 @@ const triggerDownload = (blob: Blob, filename: string) => {
 };
 
 const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
-  const pageIndex = useStickerStore((s) => s.pageIndex);
-  const nextPage = useStickerStore((s) => s.nextPage);
-  const prevPage = useStickerStore((s) => s.prevPage);
-  const select = useStickerStore((s) => s.select);
+  const pageIndex = useBookStore((s) => s.pageIndex);
+  const nextPage = useBookStore((s) => s.nextPage);
+  const prevPage = useBookStore((s) => s.prevPage);
+  const select = useBookStore((s) => s.select);
+  const stickers = useBookStore((s) => s.stickers);
+  const selectedId = useBookStore((s) => s.selectedId);
+  const removeSticker = useBookStore((s) => s.removeSticker);
+  const setStickerMotion = useBookStore((s) => s.setStickerMotion);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
@@ -289,7 +293,7 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve())
         );
-        const allStickers = useStickerStore.getState().stickers;
+        const allStickers = useBookStore.getState().stickers;
         const animatedByPage = (page: number) =>
           allStickers.filter((s) => s.page === page && s.motion !== "none");
         const blob = await generatePageSlideshowGif(
@@ -359,12 +363,25 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
                   isActive={isActive}
                 />
               </Box>
-              {isActive && (
-                <>
-                  <StickerDeleteOverlay scale={scale} page={page} />
-                  <StickerMotionOverlay scale={scale} page={page} />
-                </>
-              )}
+              {isActive && (() => {
+                const selectedSticker = stickers.find(
+                  (s) => s.id === selectedId && s.page === page,
+                ) ?? null;
+                return (
+                  <>
+                    <StickerDeleteOverlay
+                      sticker={selectedSticker}
+                      scale={scale}
+                      onRemove={removeSticker}
+                    />
+                    <StickerMotionOverlay
+                      sticker={selectedSticker}
+                      scale={scale}
+                      onSetMotion={setStickerMotion}
+                    />
+                  </>
+                );
+              })()}
             </Box>
           );
         })}

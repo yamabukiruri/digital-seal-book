@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useStickerStore } from "@/stores/sticker-store";
+import { useBookStore } from "@/stores/book-store";
 import { spinePalette } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
 import { Text } from "@/components/ui/text";
 
 export default function SpineColorPicker() {
-  const spineColor = useStickerStore((s) => s.spineColor);
-  const setSpineColor = useStickerStore((s) => s.setSpineColor);
+  const spineColor = useBookStore((s) => s.spineColor);
+  const setSpineColor = useBookStore((s) => s.setSpineColor);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 

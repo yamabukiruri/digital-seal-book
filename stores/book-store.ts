@@ -43,7 +43,7 @@ const clampPage = (index: number) =>
 
 const emptyBackgrounds = (): (string | null)[] => Array(TOTAL_PAGES).fill(null);
 
-export const useStickerStore = create<State & Actions>((set) => ({
+export const useBookStore = create<State & Actions>((set) => ({
   stickers: [],
   backgrounds: emptyBackgrounds(),
   selectedId: null,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useStickerStore } from "@/stores/sticker-store";
+import { useBookStore } from "@/stores/book-store";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
@@ -24,13 +24,13 @@ const readImage = (file: File): Promise<{ src: string; width: number; height: nu
     reader.readAsDataURL(file);
   });
 
-export default function Editor() {
+export default function BookEditor() {
   const canvasRef = useRef<SealBookCanvasHandle>(null);
-  const addSticker = useStickerStore((s) => s.addSticker);
-  const setBackgroundForCurrentPage = useStickerStore((s) => s.setBackgroundForCurrentPage);
-  const clear = useStickerStore((s) => s.clear);
-  const stickers = useStickerStore((s) => s.stickers);
-  const backgrounds = useStickerStore((s) => s.backgrounds);
+  const addSticker = useBookStore((s) => s.addSticker);
+  const setBackgroundForCurrentPage = useBookStore((s) => s.setBackgroundForCurrentPage);
+  const clear = useBookStore((s) => s.clear);
+  const stickers = useBookStore((s) => s.stickers);
+  const backgrounds = useBookStore((s) => s.backgrounds);
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isExportingGif, setIsExportingGif] = useState(false);
