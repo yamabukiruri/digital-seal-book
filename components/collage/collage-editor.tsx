@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
 import CollageCanvas, { type CollageCanvasHandle } from "./collage-canvas";
+import FormatTitle from "@/components/format-title";
 
 const OWNER_ID = "collage";
 
@@ -62,14 +63,7 @@ export default function CollageEditor() {
         gap="sm"
         wrap
       >
-        <Stack gap="none">
-          <Text as="h1" variant="title" tone="primary">
-            コラージュ
-          </Text>
-          <Text variant="small" tone="muted">
-            素材を貼って、動く一枚絵を作ろう
-          </Text>
-        </Stack>
+        <FormatTitle />
         <Button variant="ghost" onClick={() => setShowClearConfirm(true)}>
           クリア
         </Button>

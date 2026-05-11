@@ -12,11 +12,10 @@ import {
   Download,
   Frame,
   ImagePlus,
-  Layers,
   SmilePlus,
   Sparkles,
 } from "lucide-react";
-import { useAppStore, type AppMode } from "@/stores/app-store";
+import { useAppStore } from "@/stores/app-store";
 import { useBookStore } from "@/stores/book-store";
 import {
   CANVAS_MAX_SIZE,
@@ -319,45 +318,6 @@ function CanvasSizeContent({ onClose }: { onClose: () => void }) {
   );
 }
 
-const FORMATS: { id: AppMode; label: string }[] = [
-  { id: "book", label: "本" },
-  { id: "collage", label: "コラージュ" },
-];
-
-function FormatContent({ onClose }: { onClose: () => void }) {
-  const mode = useAppStore((s) => s.mode);
-  const setMode = useAppStore((s) => s.setMode);
-  return (
-    <Stack gap="xs" className="min-w-[140px]">
-      <Text variant="small" tone="muted">
-        フォーマット
-      </Text>
-      {FORMATS.map((f) => {
-        const active = mode === f.id;
-        return (
-          <Box
-            key={f.id}
-            as="button"
-            type="button"
-            onClick={() => {
-              setMode(f.id);
-              onClose();
-            }}
-            aria-pressed={active}
-            className={`w-full text-left px-3 py-2 rounded-sm text-sm cursor-pointer transition-colors ${
-              active
-                ? "bg-primary text-surface"
-                : "text-text hover:bg-surface-muted"
-            }`}
-          >
-            {f.label}
-          </Box>
-        );
-      })}
-    </Stack>
-  );
-}
-
 function DownloadContent({ onClose }: { onClose: () => void }) {
   const exportPng = useExportStore((s) => s.exportPng);
   const exportGif = useExportStore((s) => s.exportGif);
@@ -470,10 +430,6 @@ export default function Sidebar() {
           {(close) => <CanvasSizeContent onClose={close} />}
         </SidebarPopover>
       )}
-
-      <SidebarPopover icon={<Layers size={ICON_SIZE} />} label="フォーマット">
-        {(close) => <FormatContent onClose={close} />}
-      </SidebarPopover>
 
       <Box className="my-2 border-t border-surface-border" aria-hidden />
 

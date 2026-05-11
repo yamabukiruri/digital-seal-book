@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
 import SealBookCanvas, { type SealBookCanvasHandle } from "./seal-book-canvas";
+import FormatTitle from "@/components/format-title";
 
 const OWNER_ID = "book";
 
@@ -62,14 +63,7 @@ export default function BookEditor() {
         gap="sm"
         wrap
       >
-        <Stack gap="none">
-          <Text as="h1" variant="title" tone="primary">
-            Digital Seal Book
-          </Text>
-          <Text variant="small" tone="muted">
-            画像を貼って、自分だけのシール帳を作ろう
-          </Text>
-        </Stack>
+        <FormatTitle />
         <Button variant="ghost" onClick={() => setShowClearConfirm(true)}>
           クリア
         </Button>
