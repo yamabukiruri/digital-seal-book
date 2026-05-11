@@ -153,17 +153,30 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
   return (
     <Box
       ref={containerRef}
-      className="w-full mx-auto"
-      style={{ maxWidth: canvasSize.width }}
+      sx={{
+        width: "100%",
+        marginLeft: "auto",
+        marginRight: "auto",
+        maxWidth: canvasSize.width,
+      }}
     >
       <Box
-        className="relative mx-auto"
-        style={{
+        sx={{
+          position: "relative",
+          marginLeft: "auto",
+          marginRight: "auto",
           width: canvasSize.width * scale,
           height: canvasSize.height * scale,
         }}
       >
-        <Box className="rounded-md overflow-hidden border border-canvas-border shadow-card">
+        <Box
+          sx={{
+            borderRadius: theme.radii.md,
+            overflow: "hidden",
+            border: `1px solid ${theme.colors.canvasBorder}`,
+            boxShadow: theme.shadows.card,
+          }}
+        >
           <Stage
             ref={stageRef}
             width={canvasSize.width}

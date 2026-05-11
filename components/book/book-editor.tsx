@@ -7,6 +7,7 @@ import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
+import { sm } from "@/lib/sx";
 import SealBookCanvas, { type SealBookCanvasHandle } from "./seal-book-canvas";
 import FormatTitle from "@/components/format-title";
 
@@ -54,7 +55,11 @@ export default function BookEditor() {
   }, []);
 
   return (
-    <Stack as="section" gap="md" className="w-full p-4 sm:p-6">
+    <Stack
+      as="section"
+      gap="md"
+      sx={{ width: "100%", padding: "1rem", [sm]: { padding: "1.5rem" } }}
+    >
       <Stack
         as="header"
         direction="row"

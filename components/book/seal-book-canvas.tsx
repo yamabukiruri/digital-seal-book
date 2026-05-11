@@ -25,6 +25,7 @@ import {
   pageDimensions,
 } from "@/lib/types";
 import { theme } from "@/lib/theme";
+import type { Sx } from "@/lib/sx";
 import { Box } from "@/components/ui/box";
 import { Text } from "@/components/ui/text";
 import { generatePageSlideshowGif } from "@/lib/gif";
@@ -179,7 +180,8 @@ function PageArrow({
   onClick: () => void;
   disabled: boolean;
 }) {
-  const positionClass = direction === "left" ? "-left-12" : "-right-12";
+  const positionSx: Sx =
+    direction === "left" ? { left: "-3rem" } : { right: "-3rem" };
   return (
     <Box
       as="button"
@@ -187,7 +189,29 @@ function PageArrow({
       onClick={onClick}
       disabled={disabled}
       aria-label={direction === "left" ? "前のページへ" : "次のページへ"}
-      className={`absolute top-1/2 -translate-y-1/2 ${positionClass} w-10 h-10 rounded-pill bg-surface border border-surface-border text-text shadow-soft flex items-center justify-center text-xl leading-none disabled:opacity-30 disabled:cursor-not-allowed hover:bg-surface-muted transition-colors cursor-pointer z-20`}
+      sx={{
+        position: "absolute",
+        top: "50%",
+        transform: "translateY(-50%)",
+        ...positionSx,
+        width: "2.5rem",
+        height: "2.5rem",
+        borderRadius: theme.radii.pill,
+        backgroundColor: theme.colors.surface,
+        border: `1px solid ${theme.colors.surfaceBorder}`,
+        color: theme.colors.text,
+        boxShadow: theme.shadows.soft,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "1.25rem",
+        lineHeight: 1,
+        transition: "background-color 150ms",
+        cursor: "pointer",
+        zIndex: 20,
+        "&:hover": { backgroundColor: theme.colors.surfaceMuted },
+        "&:disabled": { opacity: 0.3, cursor: "not-allowed" },
+      }}
     >
       {direction === "left" ? "‹" : "›"}
     </Box>
@@ -203,13 +227,21 @@ function PageIndicator({
 }) {
   if (pageIndex === PAGE_SPREAD) {
     return (
-      <Box className="mx-auto pt-3 flex" style={{ width: wrapperWidth }}>
-        <Box className="w-1/2 flex justify-center">
+      <Box
+        sx={{
+          marginLeft: "auto",
+          marginRight: "auto",
+          paddingTop: "0.75rem",
+          display: "flex",
+          width: wrapperWidth,
+        }}
+      >
+        <Box sx={{ width: "50%", display: "flex", justifyContent: "center" }}>
           <Text variant="small" tone="muted">
             1
           </Text>
         </Box>
-        <Box className="w-1/2 flex justify-center">
+        <Box sx={{ width: "50%", display: "flex", justifyContent: "center" }}>
           <Text variant="small" tone="muted">
             2
           </Text>
@@ -220,8 +252,14 @@ function PageIndicator({
   const label = pageIndex === PAGE_FRONT ? "表紙" : "裏表紙";
   return (
     <Box
-      className="mx-auto pt-3 flex justify-center"
-      style={{ width: wrapperWidth }}
+      sx={{
+        marginLeft: "auto",
+        marginRight: "auto",
+        paddingTop: "0.75rem",
+        display: "flex",
+        justifyContent: "center",
+        width: wrapperWidth,
+      }}
     >
       <Text variant="small" tone="muted">
         {label}
@@ -336,10 +374,23 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
   const pages = [PAGE_FRONT, PAGE_SPREAD, PAGE_BACK];
 
   return (
-    <Box ref={containerRef} className="w-full max-w-[1100px] mx-auto">
+    <Box
+      ref={containerRef}
+      sx={{
+        width: "100%",
+        maxWidth: "1100px",
+        marginLeft: "auto",
+        marginRight: "auto",
+      }}
+    >
       <Box
-        className="relative mx-auto"
-        style={{ width: wrapperWidth, height: wrapperHeight }}
+        sx={{
+          position: "relative",
+          marginLeft: "auto",
+          marginRight: "auto",
+          width: wrapperWidth,
+          height: wrapperHeight,
+        }}
       >
         {pages.map((page) => {
           const dim = pageDimensions(page);
@@ -349,15 +400,26 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
           return (
             <Box
               key={page}
-              className="absolute top-0 left-1/2 -translate-x-1/2 transition-opacity duration-400 ease-out"
-              style={{
+              sx={{
+                position: "absolute",
+                top: 0,
+                left: "50%",
+                transform: "translateX(-50%)",
+                transition: "opacity 400ms ease-out",
                 width: pageWidth,
                 height: pageHeight,
                 opacity: isActive ? 1 : 0,
                 pointerEvents: isActive ? "auto" : "none",
               }}
             >
-              <Box className="rounded-md overflow-hidden border border-canvas-border shadow-card">
+              <Box
+                sx={{
+                  borderRadius: theme.radii.md,
+                  overflow: "hidden",
+                  border: `1px solid ${theme.colors.canvasBorder}`,
+                  boxShadow: theme.shadows.card,
+                }}
+              >
                 <PageStage
                   page={page}
                   scale={scale}
