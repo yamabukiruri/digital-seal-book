@@ -1,4 +1,6 @@
 import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from "react";
+import { css, cx } from "@emotion/css";
+import type { Sx } from "@/lib/sx";
 
 type Variant = "primary" | "secondary" | "ghost" | "accent" | "danger";
 type Size = "sm" | "md";
@@ -21,21 +23,27 @@ const sizeClass: Record<Size, string> = {
   md: "text-sm px-4 py-2",
 };
 
-const buildClass = (variant: Variant, size: Size, extra?: string, disabled?: boolean) =>
-  [
+const buildClass = (
+  variant: Variant,
+  size: Size,
+  extra?: string,
+  disabled?: boolean,
+  sx?: Sx,
+) =>
+  cx(
     baseClass,
     variantClass[variant],
     sizeClass[size],
     disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
-    extra ?? "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    extra,
+    sx ? css(sx) : undefined,
+  );
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
   variant?: Variant;
   size?: Size;
   className?: string;
+  sx?: Sx;
   children?: ReactNode;
 };
 
@@ -43,6 +51,7 @@ export function Button({
   variant = "primary",
   size = "md",
   className,
+  sx,
   type = "button",
   disabled,
   children,
@@ -52,7 +61,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={buildClass(variant, size, className, disabled)}
+      className={buildClass(variant, size, className, disabled, sx)}
       {...rest}
     >
       {children}
@@ -67,6 +76,7 @@ type UploadButtonProps = {
   variant?: Variant;
   size?: Size;
   className?: string;
+  sx?: Sx;
   children: ReactNode;
 };
 
@@ -77,6 +87,7 @@ export function UploadButton({
   variant = "primary",
   size = "md",
   className,
+  sx,
   children,
 }: UploadButtonProps) {
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -86,7 +97,10 @@ export function UploadButton({
   };
   return (
     <label
-      className={`${buildClass(variant, size, className)} focus-within:ring-2 focus-within:ring-primary`}
+      className={cx(
+        buildClass(variant, size, className, false, sx),
+        "focus-within:ring-2 focus-within:ring-primary",
+      )}
     >
       {children}
       <input

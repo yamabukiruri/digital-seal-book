@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from "react";
+import type { Sx } from "@/lib/sx";
 import { Box } from "./box";
 
 type Direction = "row" | "column";
@@ -14,6 +15,7 @@ type StackProps = {
   justify?: Justify;
   wrap?: boolean;
   className?: string;
+  sx?: Sx;
   children?: ReactNode;
 };
 
@@ -52,6 +54,7 @@ export function Stack({
   justify,
   wrap,
   className,
+  sx,
   children,
 }: StackProps) {
   const classes = [
@@ -66,7 +69,7 @@ export function Stack({
     .filter(Boolean)
     .join(" ");
   return (
-    <Box as={as} className={classes}>
+    <Box as={as} className={classes} sx={sx}>
       {children}
     </Box>
   );

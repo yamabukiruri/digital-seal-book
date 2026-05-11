@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from "react";
+import type { Sx } from "@/lib/sx";
 import { Box } from "./box";
 
 type Variant = "heading" | "title" | "body" | "small" | "tiny";
@@ -10,6 +11,7 @@ type TextProps = {
   tone?: Tone;
   align?: "left" | "center" | "right";
   className?: string;
+  sx?: Sx;
   children?: ReactNode;
 };
 
@@ -48,6 +50,7 @@ export function Text({
   tone = "default",
   align,
   className,
+  sx,
   children,
 }: TextProps) {
   const classes = [
@@ -59,7 +62,7 @@ export function Text({
     .filter(Boolean)
     .join(" ");
   return (
-    <Box as={as ?? defaultTag[variant]} className={classes}>
+    <Box as={as ?? defaultTag[variant]} className={classes} sx={sx}>
       {children}
     </Box>
   );

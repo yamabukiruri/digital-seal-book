@@ -24,6 +24,26 @@
 - Tailwind v4 のユーティリティクラスは使ってよい。ただし色は上記のセマンティックなトークンに限る
 - レイアウト用のユーティリティ (gap, padding, flex 等) は通常通り使ってよい
 - コンポーネントは小さく表示専用 (presentational) に保ち、状態は `stores/` (zustand) に置く
+- 短いユーティリティは `className`、込み入った/動的なスタイルは `sx` (下記) と使い分ける
+
+## sx プロパティ (CSS-in-JS, Emotion ベース)
+- `components/ui/` の各プリミティブ (`Box`, `Stack`, `Text`, `Button`, `UploadButton`) は `sx` を受け取る
+- MUI の `sx` と同じ感覚で CSS-in-JS のオブジェクトを書ける
+- 色やサイズなどは sx 内でも `lib/theme.ts` を import して参照する。hex/rgb の直接記述は禁止のルールはそのまま
+- `className` (Tailwind) との併用可
+
+例:
+```tsx
+import { theme } from "@/lib/theme";
+
+<Box sx={{
+  display: "flex",
+  gap: "1rem",
+  backgroundColor: theme.colors.primary,
+  borderRadius: theme.radii.md,
+  "&:hover": { opacity: 0.8 },
+}}>
+```
 
 ## コミットメッセージ規約
 ユーザーから「コミットメッセージ考えて」と依頼された場合、`git diff --cached` を読んで以下のルールでメッセージ案を提示する。
