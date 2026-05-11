@@ -1,4 +1,5 @@
 import type { CSSObject } from "@emotion/serialize";
+import { breakpoints } from "./theme";
 
 /**
  * UI プリミティブの `sx` プロパティ用の型。
@@ -12,3 +13,9 @@ import type { CSSObject } from "@emotion/serialize";
  * 色やサイズなどは `lib/theme.ts` を直接 import して参照する。
  */
 export type Sx = CSSObject;
+
+/** sx 内で使うレスポンシブメディアクエリ */
+export const sm = `@media (min-width: ${breakpoints.sm}px)`;
+export const md = `@media (min-width: ${breakpoints.md}px)`;
+export const lg = `@media (min-width: ${breakpoints.lg}px)`;
+export const xl = `@media (min-width: ${breakpoints.xl}px)`;

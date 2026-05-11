@@ -1,43 +1,95 @@
 import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from "react";
 import { css, cx } from "@emotion/css";
 import type { Sx } from "@/lib/sx";
+import { theme } from "@/lib/theme";
 
 type Variant = "primary" | "secondary" | "ghost" | "accent" | "danger";
 type Size = "sm" | "md";
 
-const baseClass =
-  "inline-flex items-center justify-center gap-1.5 rounded-pill font-medium select-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-
-const variantClass: Record<Variant, string> = {
-  primary: "bg-primary text-surface hover:bg-primary-hover shadow-soft",
-  secondary:
-    "bg-surface border border-primary-border text-primary-text hover:bg-primary-soft",
-  ghost:
-    "bg-surface border border-surface-border text-text hover:bg-surface-muted",
-  accent: "bg-accent text-surface hover:bg-accent-hover shadow-soft",
-  danger: "bg-danger text-surface hover:bg-danger-hover shadow-soft",
+const baseSx: Sx = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: "0.375rem",
+  borderRadius: theme.radii.pill,
+  fontWeight: 500,
+  userSelect: "none",
+  transition: "background-color 150ms, color 150ms, border-color 150ms",
+  "&:focus": { outline: "none" },
+  "&:focus-visible": {
+    outline: `2px solid ${theme.colors.primary}`,
+    outlineOffset: "2px",
+  },
 };
 
-const sizeClass: Record<Size, string> = {
-  sm: "text-xs px-3 py-1.5",
-  md: "text-sm px-4 py-2",
+const variantSx: Record<Variant, Sx> = {
+  primary: {
+    backgroundColor: theme.colors.primary,
+    color: theme.colors.surface,
+    boxShadow: theme.shadows.soft,
+    "&:hover": { backgroundColor: theme.colors.primaryHover },
+  },
+  secondary: {
+    backgroundColor: theme.colors.surface,
+    border: `1px solid ${theme.colors.primaryBorder}`,
+    color: theme.colors.primaryText,
+    "&:hover": { backgroundColor: theme.colors.primarySoft },
+  },
+  ghost: {
+    backgroundColor: theme.colors.surface,
+    border: `1px solid ${theme.colors.surfaceBorder}`,
+    color: theme.colors.text,
+    "&:hover": { backgroundColor: theme.colors.surfaceMuted },
+  },
+  accent: {
+    backgroundColor: theme.colors.accent,
+    color: theme.colors.surface,
+    boxShadow: theme.shadows.soft,
+    "&:hover": { backgroundColor: theme.colors.accentHover },
+  },
+  danger: {
+    backgroundColor: theme.colors.danger,
+    color: theme.colors.surface,
+    boxShadow: theme.shadows.soft,
+    "&:hover": { backgroundColor: theme.colors.dangerHover },
+  },
+};
+
+const sizeSx: Record<Size, Sx> = {
+  sm: {
+    fontSize: "0.75rem",
+    lineHeight: "1rem",
+    padding: "0.375rem 0.75rem",
+  },
+  md: {
+    fontSize: "0.875rem",
+    lineHeight: "1.25rem",
+    padding: "0.5rem 1rem",
+  },
+};
+
+const disabledSx: Sx = {
+  opacity: 0.4,
+  cursor: "not-allowed",
 };
 
 const buildClass = (
   variant: Variant,
   size: Size,
-  extra?: string,
-  disabled?: boolean,
+  disabled: boolean,
   sx?: Sx,
-) =>
-  cx(
-    baseClass,
-    variantClass[variant],
-    sizeClass[size],
-    disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
-    extra,
-    sx ? css(sx) : undefined,
-  );
+  extra?: string,
+) => {
+  const merged: Sx = {
+    ...baseSx,
+    ...variantSx[variant],
+    ...sizeSx[size],
+    cursor: disabled ? "not-allowed" : "pointer",
+    ...(disabled ? disabledSx : {}),
+    ...sx,
+  };
+  return cx(css(merged), extra);
+};
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & {
   variant?: Variant;
@@ -61,7 +113,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={buildClass(variant, size, className, disabled, sx)}
+      className={buildClass(variant, size, !!disabled, sx, className)}
       {...rest}
     >
       {children}
@@ -80,6 +132,13 @@ type UploadButtonProps = {
   children: ReactNode;
 };
 
+const labelFocusSx: Sx = {
+  "&:focus-within": {
+    outline: `2px solid ${theme.colors.primary}`,
+    outlineOffset: "2px",
+  },
+};
+
 export function UploadButton({
   accept,
   multiple,
@@ -96,18 +155,13 @@ export function UploadButton({
     e.target.value = "";
   };
   return (
-    <label
-      className={cx(
-        buildClass(variant, size, className, false, sx),
-        "focus-within:ring-2 focus-within:ring-primary",
-      )}
-    >
+    <label className={buildClass(variant, size, false, { ...labelFocusSx, ...sx }, className)}>
       {children}
       <input
         type="file"
         accept={accept}
         multiple={multiple}
-        className="hidden"
+        className={css({ display: "none" })}
         onChange={handleChange}
       />
     </label>

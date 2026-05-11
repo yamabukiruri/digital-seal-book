@@ -19,31 +19,31 @@ type StackProps = {
   children?: ReactNode;
 };
 
-const directionClass: Record<Direction, string> = {
-  row: "flex-row",
-  column: "flex-col",
+const directionValue: Record<Direction, "row" | "column"> = {
+  row: "row",
+  column: "column",
 };
 
-const gapClass: Record<Gap, string> = {
-  none: "gap-0",
-  xs: "gap-1",
-  sm: "gap-2",
-  md: "gap-4",
-  lg: "gap-6",
+const gapValue: Record<Gap, string | number> = {
+  none: 0,
+  xs: "0.25rem",
+  sm: "0.5rem",
+  md: "1rem",
+  lg: "1.5rem",
 };
 
-const alignClass: Record<Align, string> = {
-  start: "items-start",
-  center: "items-center",
-  end: "items-end",
-  stretch: "items-stretch",
+const alignValue: Record<Align, string> = {
+  start: "flex-start",
+  center: "center",
+  end: "flex-end",
+  stretch: "stretch",
 };
 
-const justifyClass: Record<Justify, string> = {
-  start: "justify-start",
-  center: "justify-center",
-  end: "justify-end",
-  between: "justify-between",
+const justifyValue: Record<Justify, string> = {
+  start: "flex-start",
+  center: "center",
+  end: "flex-end",
+  between: "space-between",
 };
 
 export function Stack({
@@ -57,19 +57,17 @@ export function Stack({
   sx,
   children,
 }: StackProps) {
-  const classes = [
-    "flex",
-    directionClass[direction],
-    gapClass[gap],
-    align ? alignClass[align] : "",
-    justify ? justifyClass[justify] : "",
-    wrap ? "flex-wrap" : "",
-    className ?? "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const baseSx: Sx = {
+    display: "flex",
+    flexDirection: directionValue[direction],
+    gap: gapValue[gap],
+    ...(align ? { alignItems: alignValue[align] } : {}),
+    ...(justify ? { justifyContent: justifyValue[justify] } : {}),
+    ...(wrap ? { flexWrap: "wrap" } : {}),
+    ...sx,
+  };
   return (
-    <Box as={as} className={classes} sx={sx}>
+    <Box as={as} className={className} sx={baseSx}>
       {children}
     </Box>
   );

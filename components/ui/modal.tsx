@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { theme } from "@/lib/theme";
 import { Box } from "./box";
 import { Text } from "./text";
 import { Button } from "./button";
@@ -39,16 +40,34 @@ export function ConfirmModal({
 
   return (
     <Box
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay-scrim"
       onClick={onCancel}
+      sx={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 50,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "1rem",
+        backgroundColor: theme.colors.overlayScrim,
+      }}
     >
       <Box
-        className="bg-surface rounded-md shadow-card max-w-sm w-full p-6"
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        sx={{
+          backgroundColor: theme.colors.surface,
+          borderRadius: theme.radii.md,
+          boxShadow: theme.shadows.card,
+          maxWidth: "24rem",
+          width: "100%",
+          padding: "1.5rem",
+        }}
       >
-        <Box className="flex flex-col gap-2">
+        <Box
+          sx={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
+        >
           <Text variant="title" tone="primary">
             {title}
           </Text>
@@ -58,7 +77,14 @@ export function ConfirmModal({
             </Text>
           )}
         </Box>
-        <Box className="flex gap-2 justify-end mt-6">
+        <Box
+          sx={{
+            display: "flex",
+            gap: "0.5rem",
+            justifyContent: "flex-end",
+            marginTop: "1.5rem",
+          }}
+        >
           <Button variant="ghost" onClick={onCancel}>
             {cancelLabel}
           </Button>
