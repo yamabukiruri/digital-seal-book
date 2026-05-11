@@ -2,6 +2,8 @@
 
 import { motionLongLabel, motionShortLabel } from "@/lib/motion";
 import type { Motion, Sticker } from "@/lib/types";
+import { theme } from "@/lib/theme";
+import type { Sx } from "@/lib/sx";
 import { Box } from "@/components/ui/box";
 
 type Props = {
@@ -12,6 +14,22 @@ type Props = {
 
 const MOTIONS: Motion[] = ["none", "wobble", "float", "pulse"];
 
+const itemSx = (active: boolean): Sx => ({
+  width: "1.75rem",
+  height: "1.75rem",
+  borderRadius: theme.radii.pill,
+  fontSize: "0.75rem",
+  fontWeight: 500,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  transition: "background-color 150ms, color 150ms",
+  cursor: "pointer",
+  backgroundColor: active ? theme.colors.primary : theme.colors.surface,
+  color: active ? theme.colors.surface : theme.colors.text,
+  "&:hover": active ? undefined : { backgroundColor: theme.colors.surfaceMuted },
+});
+
 export default function StickerMotionOverlay({ sticker, scale, onSetMotion }: Props) {
   if (!sticker) return null;
 
@@ -20,8 +38,21 @@ export default function StickerMotionOverlay({ sticker, scale, onSetMotion }: Pr
 
   return (
     <Box
-      className="absolute -translate-x-1/2 mt-2 flex gap-1 bg-surface border border-surface-border rounded-pill shadow-soft p-1 z-10"
-      style={{ left, top }}
+      sx={{
+        position: "absolute",
+        transform: "translateX(-50%)",
+        marginTop: "0.5rem",
+        display: "flex",
+        gap: "0.25rem",
+        backgroundColor: theme.colors.surface,
+        border: `1px solid ${theme.colors.surfaceBorder}`,
+        borderRadius: theme.radii.pill,
+        boxShadow: theme.shadows.soft,
+        padding: "0.25rem",
+        zIndex: 10,
+        left,
+        top,
+      }}
     >
       {MOTIONS.map((m) => {
         const active = sticker.motion === m;
@@ -37,11 +68,7 @@ export default function StickerMotionOverlay({ sticker, scale, onSetMotion }: Pr
               e.stopPropagation();
               onSetMotion(sticker.id, m);
             }}
-            className={`w-7 h-7 rounded-pill text-xs font-medium flex items-center justify-center transition-colors cursor-pointer ${
-              active
-                ? "bg-primary text-surface"
-                : "bg-surface text-text hover:bg-surface-muted"
-            }`}
+            sx={itemSx(active)}
           >
             {motionShortLabel[m]}
           </Box>

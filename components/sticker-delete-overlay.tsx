@@ -1,6 +1,7 @@
 "use client";
 
 import type { Sticker } from "@/lib/types";
+import { theme } from "@/lib/theme";
 import { Box } from "@/components/ui/box";
 
 type Props = {
@@ -25,8 +26,27 @@ export default function StickerDeleteOverlay({ sticker, scale, onRemove }: Props
         onRemove(sticker.id);
       }}
       aria-label="シールを削除"
-      className="absolute -translate-x-1/2 -translate-y-1/2 rounded-pill bg-danger text-surface text-xs font-bold w-6 h-6 flex items-center justify-center shadow-soft hover:bg-danger-hover transition-colors cursor-pointer z-10"
-      style={{ left: topRightX * scale, top: topRightY * scale }}
+      sx={{
+        position: "absolute",
+        transform: "translate(-50%, -50%)",
+        left: topRightX * scale,
+        top: topRightY * scale,
+        borderRadius: theme.radii.pill,
+        backgroundColor: theme.colors.danger,
+        color: theme.colors.surface,
+        fontSize: "0.75rem",
+        fontWeight: 700,
+        width: "1.5rem",
+        height: "1.5rem",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        boxShadow: theme.shadows.soft,
+        transition: "background-color 150ms",
+        cursor: "pointer",
+        zIndex: 10,
+        "&:hover": { backgroundColor: theme.colors.dangerHover },
+      }}
     >
       ×
     </Box>

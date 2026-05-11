@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useAppStore, type AppMode } from "@/stores/app-store";
+import { theme } from "@/lib/theme";
+import type { Sx } from "@/lib/sx";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
@@ -24,6 +26,50 @@ const MENU_LABELS: Record<AppMode, string> = {
 
 const FORMATS: AppMode[] = ["book", "collage"];
 
+const triggerSx: Sx = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "0.375rem",
+  cursor: "pointer",
+  transition: "opacity 150ms",
+  alignSelf: "flex-start",
+  "&:hover": { opacity: 0.8 },
+};
+
+const popoverSx: Sx = {
+  position: "absolute",
+  top: "100%",
+  left: 0,
+  marginTop: "0.5rem",
+  zIndex: 40,
+  backgroundColor: theme.colors.surface,
+  border: `1px solid ${theme.colors.surfaceBorder}`,
+  borderRadius: theme.radii.md,
+  boxShadow: theme.shadows.card,
+  padding: "0.5rem",
+  minWidth: "160px",
+};
+
+const formatItemSx = (active: boolean): Sx => ({
+  width: "100%",
+  textAlign: "left",
+  paddingLeft: "0.75rem",
+  paddingRight: "0.75rem",
+  paddingTop: "0.5rem",
+  paddingBottom: "0.5rem",
+  borderRadius: theme.radii.sm,
+  fontSize: "0.875rem",
+  cursor: "pointer",
+  transition: "background-color 150ms, color 150ms",
+  backgroundColor: active ? theme.colors.primary : "transparent",
+  color: active ? theme.colors.surface : theme.colors.text,
+  "&:hover": {
+    backgroundColor: active
+      ? theme.colors.primary
+      : theme.colors.surfaceMuted,
+  },
+});
+
 export default function FormatTitle() {
   const mode = useAppStore((s) => s.mode);
   const setMode = useAppStore((s) => s.setMode);
@@ -40,7 +86,7 @@ export default function FormatTitle() {
   }, [open]);
 
   return (
-    <Box ref={ref} className="relative">
+    <Box ref={ref} sx={{ position: "relative" }}>
       <Stack gap="none">
         <Box
           as="button"
@@ -48,12 +94,12 @@ export default function FormatTitle() {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label="フォーマットを変える"
-          className="inline-flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity self-start"
+          sx={triggerSx}
         >
           <Text as="h1" variant="title" tone="primary">
             {TITLES[mode]}
           </Text>
-          <ChevronDown size={18} className="text-primary-text" />
+          <ChevronDown size={18} style={{ color: theme.colors.primaryText }} />
         </Box>
         <Text variant="small" tone="muted">
           {SUBTITLES[mode]}
@@ -61,9 +107,9 @@ export default function FormatTitle() {
       </Stack>
 
       {open && (
-        <Box className="absolute top-full mt-2 left-0 z-40 bg-surface border border-surface-border rounded-md shadow-card p-2 min-w-[160px]">
+        <Box sx={popoverSx}>
           <Stack gap="xs">
-            <Text variant="small" tone="muted" className="px-3">
+            <Text variant="small" tone="muted" sx={{ paddingLeft: "0.75rem", paddingRight: "0.75rem" }}>
               フォーマット
             </Text>
             {FORMATS.map((f) => {
@@ -78,11 +124,7 @@ export default function FormatTitle() {
                     setOpen(false);
                   }}
                   aria-pressed={active}
-                  className={`w-full text-left px-3 py-2 rounded-sm text-sm cursor-pointer transition-colors ${
-                    active
-                      ? "bg-primary text-surface"
-                      : "text-text hover:bg-surface-muted"
-                  }`}
+                  sx={formatItemSx(active)}
                 >
                   {MENU_LABELS[f]}
                 </Box>

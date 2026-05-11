@@ -26,7 +26,8 @@ import {
   type CanvasSize,
 } from "@/stores/collage-store";
 import { useExportStore } from "@/stores/export-store";
-import { spinePalette } from "@/lib/theme";
+import { spinePalette, theme } from "@/lib/theme";
+import { md, type Sx } from "@/lib/sx";
 import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
@@ -53,23 +54,55 @@ const readImage = (
 
 type Tone = "plain" | "prominent";
 
-const itemBaseClass =
-  "w-full flex items-center gap-3 px-2 md:px-3 py-2 rounded-md transition-colors cursor-pointer text-sm font-medium justify-center md:justify-start";
-const labelClass = "hidden md:inline";
+const itemBaseSx: Sx = {
+  width: "100%",
+  display: "flex",
+  alignItems: "center",
+  gap: "0.75rem",
+  paddingLeft: "0.5rem",
+  paddingRight: "0.5rem",
+  paddingTop: "0.5rem",
+  paddingBottom: "0.5rem",
+  borderRadius: theme.radii.md,
+  transition: "background-color 150ms, color 150ms",
+  cursor: "pointer",
+  fontSize: "0.875rem",
+  fontWeight: 500,
+  justifyContent: "center",
+  [md]: {
+    paddingLeft: "0.75rem",
+    paddingRight: "0.75rem",
+    justifyContent: "flex-start",
+  },
+};
 
-const classFor = (tone: Tone, active: boolean) => {
+const labelSx: Sx = {
+  display: "none",
+  [md]: { display: "inline" },
+};
+
+const sxFor = (tone: Tone, active: boolean): Sx => {
   if (tone === "prominent") {
-    return `${itemBaseClass} ${
-      active
-        ? "bg-primary-hover text-surface shadow-soft"
-        : "bg-primary text-surface hover:bg-primary-hover shadow-soft"
-    }`;
+    return {
+      ...itemBaseSx,
+      backgroundColor: active
+        ? theme.colors.primaryHover
+        : theme.colors.primary,
+      color: theme.colors.surface,
+      boxShadow: theme.shadows.soft,
+      "&:hover": { backgroundColor: theme.colors.primaryHover },
+    };
   }
-  return `${itemBaseClass} ${
-    active
-      ? "bg-primary-soft text-primary-text hover:bg-primary-soft"
-      : "text-text hover:bg-surface-muted"
-  }`;
+  return {
+    ...itemBaseSx,
+    color: active ? theme.colors.primaryText : theme.colors.text,
+    backgroundColor: active ? theme.colors.primarySoft : "transparent",
+    "&:hover": {
+      backgroundColor: active
+        ? theme.colors.primarySoft
+        : theme.colors.surfaceMuted,
+    },
+  };
 };
 
 function SidebarButton({
@@ -92,10 +125,10 @@ function SidebarButton({
       onClick={onClick}
       aria-pressed={active}
       title={label}
-      className={classFor(tone, active ?? false)}
+      sx={sxFor(tone, active ?? false)}
     >
-      <Box className="flex-shrink-0">{icon}</Box>
-      <Text as="span" variant="body" className={labelClass}>
+      <Box sx={{ flexShrink: 0 }}>{icon}</Box>
+      <Text as="span" variant="body" sx={labelSx}>
         {label}
       </Text>
     </Box>
@@ -123,21 +156,36 @@ function SidebarUploadButton({
     e.target.value = "";
   };
   return (
-    <Box as="label" title={label} className={classFor(tone, false)}>
-      <Box className="flex-shrink-0">{icon}</Box>
-      <Text as="span" variant="body" className={labelClass}>
+    <Box as="label" title={label} sx={sxFor(tone, false)}>
+      <Box sx={{ flexShrink: 0 }}>{icon}</Box>
+      <Text as="span" variant="body" sx={labelSx}>
         {label}
       </Text>
-      <input
+      <Box
+        as="input"
         type="file"
         accept={accept}
         multiple={multiple}
-        className="hidden"
+        sx={{ display: "none" }}
         onChange={handleChange}
       />
     </Box>
   );
 }
+
+const popoverContainerSx: Sx = {
+  position: "absolute",
+  left: "100%",
+  top: 0,
+  marginLeft: "0.5rem",
+  zIndex: 40,
+  backgroundColor: theme.colors.surface,
+  border: `1px solid ${theme.colors.surfaceBorder}`,
+  borderRadius: theme.radii.md,
+  boxShadow: theme.shadows.card,
+  padding: "0.75rem",
+  minWidth: "200px",
+};
 
 function SidebarPopover({
   icon,
@@ -163,7 +211,7 @@ function SidebarPopover({
   }, [open]);
 
   return (
-    <Box ref={ref} className="relative">
+    <Box ref={ref} sx={{ position: "relative" }}>
       <SidebarButton
         icon={icon}
         label={label}
@@ -171,11 +219,7 @@ function SidebarPopover({
         onClick={() => setOpen((v) => !v)}
         tone={tone}
       />
-      {open && (
-        <Box className="absolute left-full top-0 ml-2 z-40 bg-surface border border-surface-border rounded-md shadow-card p-3 min-w-[200px]">
-          {children(() => setOpen(false))}
-        </Box>
-      )}
+      {open && <Box sx={popoverContainerSx}>{children(() => setOpen(false))}</Box>}
     </Box>
   );
 }
@@ -188,7 +232,7 @@ function SpineColorContent({ onClose }: { onClose: () => void }) {
       <Text variant="small" tone="muted">
         背表紙の色
       </Text>
-      <Box className="flex gap-1.5 flex-wrap">
+      <Box sx={{ display: "flex", gap: "0.375rem", flexWrap: "wrap" }}>
         {spinePalette.map((entry) => {
           const selected = entry.value === spineColor;
           return (
@@ -203,10 +247,18 @@ function SpineColorContent({ onClose }: { onClose: () => void }) {
               aria-label={entry.name}
               title={entry.name}
               aria-pressed={selected}
-              className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer ${
-                selected ? "border-primary" : "border-surface-border"
-              }`}
-              style={{ backgroundColor: entry.value }}
+              sx={{
+                width: "1.75rem",
+                height: "1.75rem",
+                borderRadius: theme.radii.pill,
+                border: `2px solid ${
+                  selected ? theme.colors.primary : theme.colors.surfaceBorder
+                }`,
+                transition: "transform 150ms",
+                cursor: "pointer",
+                backgroundColor: entry.value,
+                "&:hover": { transform: "scale(1.1)" },
+              }}
             />
           );
         })}
@@ -223,6 +275,26 @@ const PRESET_ORDER: Exclude<CanvasPreset, "custom">[] = [
 
 const clampSize = (value: number) =>
   Math.max(CANVAS_MIN_SIZE, Math.min(CANVAS_MAX_SIZE, Math.round(value)));
+
+const presetButtonSx = (active: boolean): Sx => ({
+  width: "100%",
+  textAlign: "left",
+  paddingLeft: "0.75rem",
+  paddingRight: "0.75rem",
+  paddingTop: "0.5rem",
+  paddingBottom: "0.5rem",
+  borderRadius: theme.radii.sm,
+  fontSize: "0.875rem",
+  cursor: "pointer",
+  transition: "background-color 150ms, color 150ms",
+  backgroundColor: active ? theme.colors.primary : "transparent",
+  color: active ? theme.colors.surface : theme.colors.text,
+  "&:hover": {
+    backgroundColor: active
+      ? theme.colors.primary
+      : theme.colors.surfaceMuted,
+  },
+});
 
 function CanvasSizeContent({ onClose }: { onClose: () => void }) {
   const canvasSize = useCollageStore((s) => s.canvasSize);
@@ -251,7 +323,7 @@ function CanvasSizeContent({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Stack gap="xs" className="min-w-[220px]">
+    <Stack gap="xs" sx={{ minWidth: "220px" }}>
       <Text variant="small" tone="muted">
         キャンバスサイズ
       </Text>
@@ -268,28 +340,35 @@ function CanvasSizeContent({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={() => applyPreset(preset)}
             aria-pressed={active}
-            className={`w-full text-left px-3 py-2 rounded-sm text-sm cursor-pointer transition-colors ${
-              active
-                ? "bg-primary text-surface"
-                : "text-text hover:bg-surface-muted"
-            }`}
+            sx={presetButtonSx(active)}
           >
             {dim.label} ({dim.width}×{dim.height})
           </Box>
         );
       })}
-      <Box className="border-t border-surface-border mt-1 pt-2">
+      <Box
+        sx={{
+          borderTop: `1px solid ${theme.colors.surfaceBorder}`,
+          marginTop: "0.25rem",
+          paddingTop: "0.5rem",
+        }}
+      >
         <Text variant="small" tone="muted">
           カスタム
         </Text>
-        <Stack direction="row" gap="xs" align="center" className="mt-1">
+        <Stack
+          direction="row"
+          gap="xs"
+          align="center"
+          sx={{ marginTop: "0.25rem" }}
+        >
           <Input
             type="number"
             min={CANVAS_MIN_SIZE}
             max={CANVAS_MAX_SIZE}
             value={customWidth}
             onChange={(e) => setCustomWidth(Number(e.target.value))}
-            className="w-20"
+            sx={{ width: "5rem" }}
             aria-label="幅"
           />
           <Text variant="small" tone="muted">
@@ -301,14 +380,25 @@ function CanvasSizeContent({ onClose }: { onClose: () => void }) {
             max={CANVAS_MAX_SIZE}
             value={customHeight}
             onChange={(e) => setCustomHeight(Number(e.target.value))}
-            className="w-20"
+            sx={{ width: "5rem" }}
             aria-label="高さ"
           />
           <Box
             as="button"
             type="button"
             onClick={applyCustom}
-            className="px-3 py-1 rounded-pill bg-primary text-surface text-sm hover:bg-primary-hover cursor-pointer"
+            sx={{
+              paddingLeft: "0.75rem",
+              paddingRight: "0.75rem",
+              paddingTop: "0.25rem",
+              paddingBottom: "0.25rem",
+              borderRadius: theme.radii.pill,
+              backgroundColor: theme.colors.primary,
+              color: theme.colors.surface,
+              fontSize: "0.875rem",
+              cursor: "pointer",
+              "&:hover": { backgroundColor: theme.colors.primaryHover },
+            }}
           >
             適用
           </Box>
@@ -337,11 +427,24 @@ function DownloadContent({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const itemClass =
-    "w-full text-left px-3 py-2 rounded-sm text-sm cursor-pointer transition-colors text-text hover:bg-surface-muted disabled:opacity-50 disabled:cursor-not-allowed";
+  const downloadItemSx: Sx = {
+    width: "100%",
+    textAlign: "left",
+    paddingLeft: "0.75rem",
+    paddingRight: "0.75rem",
+    paddingTop: "0.5rem",
+    paddingBottom: "0.5rem",
+    borderRadius: theme.radii.sm,
+    fontSize: "0.875rem",
+    cursor: "pointer",
+    transition: "background-color 150ms",
+    color: theme.colors.text,
+    "&:hover": { backgroundColor: theme.colors.surfaceMuted },
+    "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
+  };
 
   return (
-    <Stack gap="xs" className="min-w-[160px]">
+    <Stack gap="xs" sx={{ minWidth: "160px" }}>
       <Text variant="small" tone="muted">
         ダウンロード
       </Text>
@@ -350,7 +453,7 @@ function DownloadContent({ onClose }: { onClose: () => void }) {
         type="button"
         onClick={onPng}
         disabled={!exportPng}
-        className={itemClass}
+        sx={downloadItemSx}
       >
         PNG で保存
       </Box>
@@ -359,13 +462,50 @@ function DownloadContent({ onClose }: { onClose: () => void }) {
         type="button"
         onClick={onGif}
         disabled={!exportGif || isExportingGif}
-        className={itemClass}
+        sx={downloadItemSx}
       >
         {isExportingGif ? "GIF 生成中..." : "GIF で保存"}
       </Box>
     </Stack>
   );
 }
+
+const asideSx: Sx = {
+  position: "fixed",
+  left: 0,
+  top: 0,
+  height: "100%",
+  width: "3rem",
+  backgroundColor: theme.colors.surface,
+  borderRight: `1px solid ${theme.colors.surfaceBorder}`,
+  zIndex: 30,
+  display: "flex",
+  flexDirection: "column",
+  padding: "0.25rem",
+  gap: "0.25rem",
+  [md]: {
+    width: "14rem",
+    padding: "0.5rem",
+  },
+};
+
+const titleBlockSx: Sx = {
+  paddingLeft: "0.5rem",
+  paddingRight: "0.5rem",
+  paddingTop: "0.75rem",
+  paddingBottom: "0.75rem",
+  borderBottom: `1px solid ${theme.colors.surfaceBorder}`,
+  marginBottom: "0.5rem",
+  display: "flex",
+  alignItems: "center",
+  gap: "0.5rem",
+  justifyContent: "center",
+  [md]: {
+    paddingLeft: "0.75rem",
+    paddingRight: "0.75rem",
+    justifyContent: "flex-start",
+  },
+};
 
 export default function Sidebar() {
   const mode = useAppStore((s) => s.mode);
@@ -393,13 +533,13 @@ export default function Sidebar() {
   };
 
   return (
-    <Box
-      as="aside"
-      className="fixed left-0 top-0 h-full w-12 md:w-56 bg-surface border-r border-surface-border z-30 flex flex-col p-1 md:p-2 gap-1"
-    >
-      <Box className="px-2 md:px-3 py-3 border-b border-surface-border mb-2 flex items-center gap-2 justify-center md:justify-start">
-        <Sparkles size={ICON_SIZE} className="text-primary flex-shrink-0" />
-        <Text as="span" variant="title" tone="primary" className={labelClass}>
+    <Box as="aside" sx={asideSx}>
+      <Box sx={titleBlockSx}>
+        <Sparkles
+          size={ICON_SIZE}
+          style={{ color: theme.colors.primary, flexShrink: 0 }}
+        />
+        <Text as="span" variant="title" tone="primary" sx={labelSx}>
           Seal Book
         </Text>
       </Box>
@@ -431,7 +571,14 @@ export default function Sidebar() {
         </SidebarPopover>
       )}
 
-      <Box className="my-2 border-t border-surface-border" aria-hidden />
+      <Box
+        aria-hidden
+        sx={{
+          marginTop: "0.5rem",
+          marginBottom: "0.5rem",
+          borderTop: `1px solid ${theme.colors.surfaceBorder}`,
+        }}
+      />
 
       <SidebarPopover icon={<Download size={ICON_SIZE} />} label="ダウンロード">
         {(close) => <DownloadContent onClose={close} />}
