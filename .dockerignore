@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+build
+.git
+.claude
+coverage
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+*.pem
+.env*
+.vercel
+Dockerfile*
+compose.yaml
+.dockerignore
