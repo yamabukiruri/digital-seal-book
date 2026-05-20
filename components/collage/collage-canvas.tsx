@@ -72,8 +72,21 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
   const background = useCollageStore((s) => s.background);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      const wrapper = wrapperRef.current;
+      if (!target || !wrapper) return;
+      if (wrapper.contains(target)) return;
+      select(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [select]);
 
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -161,6 +174,7 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
       }}
     >
       <Box
+        ref={wrapperRef}
         sx={{
           position: "relative",
           marginLeft: "auto",

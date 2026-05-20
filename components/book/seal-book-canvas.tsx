@@ -287,7 +287,20 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
   const removeSticker = useBookStore((s) => s.removeSticker);
   const setStickerMotion = useBookStore((s) => s.setStickerMotion);
   const containerRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      const wrapper = wrapperRef.current;
+      if (!target || !wrapper) return;
+      if (wrapper.contains(target)) return;
+      select(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [select]);
 
   const frontStageRef = useRef<Konva.Stage>(null);
   const spreadStageRef = useRef<Konva.Stage>(null);
@@ -384,6 +397,7 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
       }}
     >
       <Box
+        ref={wrapperRef}
         sx={{
           position: "relative",
           marginLeft: "auto",
