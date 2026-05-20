@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/text";
 import Sidebar from "@/components/sidebar";
 import { useAppStore } from "@/stores/app-store";
 
+// 各エディタは Konva (Canvas API) を使うため SSR を切り、クライアントだけで読み込む
 const BookEditor = dynamic(() => import("@/components/book/book-editor"), {
   ssr: false,
   loading: () => <EditorLoading />,
@@ -19,6 +20,7 @@ const CollageEditor = dynamic(() => import("@/components/collage/collage-editor"
   loading: () => <EditorLoading />,
 });
 
+// dynamic import 中に表示するプレースホルダ
 function EditorLoading() {
   return (
     <Box
@@ -36,9 +38,11 @@ function EditorLoading() {
   );
 }
 
+// トップページ。サイドバーと、選択中モードに対応するエディタを並べる
 export default function Home() {
   const mode = useAppStore((s) => s.mode);
 
+  // 起動時に localStorage から app-store を復元する (skipHydration: true としているため明示的に呼ぶ)
   useEffect(() => {
     useAppStore.persist.rehydrate();
   }, []);

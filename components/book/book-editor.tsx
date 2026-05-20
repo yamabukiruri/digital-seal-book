@@ -11,8 +11,10 @@ import { sm } from "@/lib/sx";
 import SealBookCanvas, { type SealBookCanvasHandle } from "./seal-book-canvas";
 import FormatTitle from "@/components/format-title";
 
+// export-store にエクスポータを登録するときの識別子 (フォーマット切替時に正しく解除するため)
 const OWNER_ID = "book";
 
+// シールブックモードのページ全体。タイトル / クリアボタン / 3 ページの Canvas / 注釈 / クリア確認ダイアログ
 export default function BookEditor() {
   const canvasRef = useRef<SealBookCanvasHandle>(null);
   const clear = useBookStore((s) => s.clear);
@@ -21,6 +23,7 @@ export default function BookEditor() {
 
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
+  // 編集中の内容があるときだけページ離脱を確認する (開発時は邪魔なのでオフ)
   useEffect(() => {
     if (process.env.NODE_ENV === "development") return;
     const hasContent = stickers.length > 0 || backgrounds.some((b) => b !== null);
@@ -33,6 +36,7 @@ export default function BookEditor() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [stickers, backgrounds]);
 
+  // サイドバーから呼ばれる PNG / GIF エクスポータを export-store に登録する
   useEffect(() => {
     const png = () => {
       canvasRef.current?.exportPng();

@@ -35,6 +35,8 @@ import { Input } from "@/components/ui/input";
 
 const ICON_SIZE = 20;
 
+// File → DataURL & 画像実寸を取り出すユーティリティ
+// シール/背景の追加時に、Konva に渡す src と元画像サイズを取得するために使う
 const readImage = (
   file: File,
 ): Promise<{ src: string; width: number; height: number }> =>
@@ -52,6 +54,7 @@ const readImage = (
     reader.readAsDataURL(file);
   });
 
+// サイドバー項目の見た目バリアント (通常 / 強調)
 type Tone = "plain" | "prominent";
 
 const itemBaseSx: Sx = {
@@ -105,6 +108,7 @@ const sxFor = (tone: Tone, active: boolean): Sx => {
   };
 };
 
+// サイドバー上の 1 項目 (アイコン + ラベル)。狭い画面ではアイコンのみになる
 function SidebarButton({
   icon,
   label,
@@ -135,6 +139,7 @@ function SidebarButton({
   );
 }
 
+// クリックでファイルピッカーを開くサイドバー項目 (素材追加・背景追加用)
 function SidebarUploadButton({
   icon,
   label,
@@ -187,6 +192,7 @@ const popoverContainerSx: Sx = {
   minWidth: "200px",
 };
 
+// クリックで右側にポップオーバーを開くサイドバー項目 (背表紙色・キャンバスサイズ・ダウンロード)
 function SidebarPopover({
   icon,
   label,
@@ -201,6 +207,7 @@ function SidebarPopover({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  // ポップオーバー外をクリックしたら閉じる
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {
@@ -224,6 +231,7 @@ function SidebarPopover({
   );
 }
 
+// 背表紙の色を選ぶポップオーバー (シールブックモードのみ表示)
 function SpineColorContent({ onClose }: { onClose: () => void }) {
   const spineColor = useBookStore((s) => s.spineColor);
   const setSpineColor = useBookStore((s) => s.setSpineColor);
@@ -273,6 +281,7 @@ const PRESET_ORDER: Exclude<CanvasPreset, "custom">[] = [
   "landscape",
 ];
 
+// custom サイズ入力値を許容範囲内の整数に丸める
 const clampSize = (value: number) =>
   Math.max(CANVAS_MIN_SIZE, Math.min(CANVAS_MAX_SIZE, Math.round(value)));
 
@@ -296,23 +305,27 @@ const presetButtonSx = (active: boolean): Sx => ({
   },
 });
 
+// コラージュのキャンバスサイズを選ぶポップオーバー (プリセット + custom 入力)
 function CanvasSizeContent({ onClose }: { onClose: () => void }) {
   const canvasSize = useCollageStore((s) => s.canvasSize);
   const setCanvasSize = useCollageStore((s) => s.setCanvasSize);
   const [customWidth, setCustomWidth] = useState(canvasSize.width);
   const [customHeight, setCustomHeight] = useState(canvasSize.height);
 
+  // 外でサイズが変わった (プリセット適用など) ときに custom 入力欄も追従させる
   useEffect(() => {
     setCustomWidth(canvasSize.width);
     setCustomHeight(canvasSize.height);
   }, [canvasSize.width, canvasSize.height]);
 
+  // プリセットを選ぶとサイズを適用してポップオーバーを閉じる
   const applyPreset = (preset: Exclude<CanvasPreset, "custom">) => {
     const dim = CANVAS_PRESETS[preset];
     setCanvasSize({ preset, width: dim.width, height: dim.height });
     onClose();
   };
 
+  // 「適用」ボタンで custom 値を反映する (閉じずに残す)
   const applyCustom = () => {
     const next: CanvasSize = {
       preset: "custom",
@@ -408,6 +421,7 @@ function CanvasSizeContent({ onClose }: { onClose: () => void }) {
   );
 }
 
+// PNG / GIF のダウンロードを行うポップオーバー。実体は export-store 経由でキャンバスに委譲
 function DownloadContent({ onClose }: { onClose: () => void }) {
   const exportPng = useExportStore((s) => s.exportPng);
   const exportGif = useExportStore((s) => s.exportGif);
@@ -507,9 +521,11 @@ const titleBlockSx: Sx = {
   },
 };
 
+// 画面左端に常駐するサイドバー。素材追加・背景追加・モード別オプション・ダウンロードを並べる
 export default function Sidebar() {
   const mode = useAppStore((s) => s.mode);
 
+  // 選択されたファイル群を読み込み、現在のモードのストアにシールとして追加する
   const handleStickerUpload = async (files: File[]) => {
     for (const file of files) {
       const { src, width, height } = await readImage(file);
@@ -521,6 +537,7 @@ export default function Sidebar() {
     }
   };
 
+  // 最初の 1 枚を読み込み、現在のモードのストアに背景として設定する
   const handleBackgroundUpload = async (files: File[]) => {
     const file = files[0];
     if (!file) return;

@@ -19,6 +19,7 @@ import StickerImage from "../sticker-image";
 import StickerDeleteOverlay from "../sticker-delete-overlay";
 import StickerMotionOverlay from "../sticker-motion-overlay";
 
+// GIF エクスポート時、モーションが無いシールしか無い場合の静止画表示時間 (ms)
 const STATIC_HOLD_MS = 2000;
 
 export interface CollageCanvasHandle {
@@ -26,6 +27,7 @@ export interface CollageCanvasHandle {
   exportGif: () => Promise<void>;
 }
 
+// Blob を <a download> 経由でユーザーにダウンロードさせる
 const triggerDownload = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -35,6 +37,7 @@ const triggerDownload = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
+// キャンバスの背景画像。短辺を合わせて中央寄せ (cover 相当) で描画する
 function CanvasBackground({
   src,
   width,
@@ -61,6 +64,8 @@ function CanvasBackground({
   );
 }
 
+// コラージュキャンバス本体。1 枚絵を作るための Stage と、選択中シールのオーバーレイ群
+// 親に exportPng / exportGif を ref 経由で公開する
 const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
   const canvasSize = useCollageStore((s) => s.canvasSize);
   const stickers = useCollageStore((s) => s.stickers);
@@ -76,6 +81,8 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
   const stageRef = useRef<Konva.Stage>(null);
   const [scale, setScale] = useState(1);
 
+  // 用紙外 (サイドバー・余白) をクリックしても選択を解除する
+  // Stage の onMouseDown は用紙の中しか拾えないため、document に追加で張る
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
@@ -88,6 +95,7 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [select]);
 
+  // コンテナ幅の変化に追従して Stage の表示倍率を更新する (最大 1)
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -101,6 +109,7 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
     return () => observer.disconnect();
   }, [canvasSize.width]);
 
+  // scale 変更や canvasSize 変更を Konva Stage 側に反映する
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -109,9 +118,11 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
     stage.height(canvasSize.height * scale);
   }, [scale, canvasSize.width, canvasSize.height]);
 
+  // 親にエクスポート関数 (PNG / GIF) を公開する
   useImperativeHandle(
     ref,
     () => ({
+      // 現在のキャンバスを 2 倍解像度で PNG ダウンロードする (Transformer を消すため一旦選択解除)
       exportPng: () => {
         const stage = stageRef.current;
         if (!stage) return;
@@ -127,6 +138,7 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
           link.click();
         });
       },
+      // モーション付きシールを 1 サイクルぶんアニメーション化した GIF をダウンロードする
       exportGif: async () => {
         const stage = stageRef.current;
         if (!stage) return;
@@ -155,6 +167,7 @@ const CollageCanvas = forwardRef<CollageCanvasHandle>((_, ref) => {
     [scale, select, canvasSize.width, canvasSize.height],
   );
 
+  // 用紙 (Stage) の余白部分をクリックしたらシール選択を解除する
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     if (e.target === e.target.getStage()) {
       select(null);

@@ -9,6 +9,8 @@ type BoxProps<E extends ElementType> = {
   children?: ReactNode;
 } & Omit<ComponentPropsWithRef<E>, "as" | "sx" | "className" | "children">;
 
+// 汎用レイアウト用プリミティブ。as で要素を差し替えられ、sx で CSS-in-JS スタイルを当てられる
+// 機能コードで生の <div>/<button> を書く代わりにこれを使う (UI プリミティブ規約)
 export function Box<E extends ElementType = "div">({
   as,
   sx,

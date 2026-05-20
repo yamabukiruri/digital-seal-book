@@ -1,3 +1,4 @@
+// gifenc は型定義を同梱していないため、プロジェクトで使うぶんだけ最小で型を当てる
 declare module "gifenc" {
   export type Palette = number[][];
 

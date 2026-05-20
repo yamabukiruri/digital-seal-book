@@ -46,6 +46,7 @@ const justifyValue: Record<Justify, string> = {
   between: "space-between",
 };
 
+// flex レイアウト用のプリミティブ。direction/gap/align/justify を意味のあるキーで指定する
 export function Stack({
   as,
   direction = "column",

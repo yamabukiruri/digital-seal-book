@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   description: "好きな画像でオリジナルのシール帳が作れるWebアプリ",
 };
 
+// アプリ全体のルートレイアウト。フォント変数を <html> に当て、theme の値を CSS 変数として注入する
+// themeCssText を <style> で出すことで Tailwind と実行時の theme.ts が同期する
 export default function RootLayout({
   children,
 }: Readonly<{

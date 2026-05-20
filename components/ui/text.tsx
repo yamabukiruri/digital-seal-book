@@ -16,6 +16,7 @@ type TextProps = {
   children?: ReactNode;
 };
 
+// 文字サイズ・行間・太さのプリセット
 const variantSx: Record<Variant, Sx> = {
   heading: {
     fontSize: "1.5rem",
@@ -34,6 +35,7 @@ const variantSx: Record<Variant, Sx> = {
   tiny: { fontSize: "11px" },
 };
 
+// 文字色のプリセット (theme から取得)
 const toneColor: Record<Tone, string> = {
   default: theme.colors.text,
   muted: theme.colors.textMuted,
@@ -41,6 +43,7 @@ const toneColor: Record<Tone, string> = {
   primary: theme.colors.primaryText,
 };
 
+// 明示的に as 指定が無いときに使うデフォルトのタグ
 const defaultTag: Record<Variant, ElementType> = {
   heading: "h1",
   title: "h2",
@@ -49,6 +52,7 @@ const defaultTag: Record<Variant, ElementType> = {
   tiny: "p",
 };
 
+// 文字表示用プリミティブ。variant でサイズと既定タグを、tone で色をプリセットから選ぶ
 export function Text({
   as,
   variant = "body",

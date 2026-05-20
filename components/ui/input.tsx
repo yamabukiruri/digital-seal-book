@@ -21,6 +21,7 @@ const baseSx: Sx = {
   "&:disabled": { opacity: 0.5 },
 };
 
+// テキスト入力用プリミティブ。生の <input> を書く代わりにこれを使う
 export function Input({ className, sx, ...rest }: Props) {
   return (
     <input className={cx(css({ ...baseSx, ...sx }), className)} {...rest} />

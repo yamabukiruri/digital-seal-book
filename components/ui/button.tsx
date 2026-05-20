@@ -3,9 +3,11 @@ import { css, cx } from "@emotion/css";
 import type { Sx } from "@/lib/sx";
 import { theme } from "@/lib/theme";
 
+// ボタンの見た目バリアント / サイズの種類
 type Variant = "primary" | "secondary" | "ghost" | "accent" | "danger";
 type Size = "sm" | "md";
 
+// すべてのバリアントに共通する基本スタイル
 const baseSx: Sx = {
   display: "inline-flex",
   alignItems: "center",
@@ -22,6 +24,7 @@ const baseSx: Sx = {
   },
 };
 
+// バリアントごとの配色・装飾
 const variantSx: Record<Variant, Sx> = {
   primary: {
     backgroundColor: theme.colors.primary,
@@ -55,6 +58,7 @@ const variantSx: Record<Variant, Sx> = {
   },
 };
 
+// サイズごとの文字サイズと余白
 const sizeSx: Record<Size, Sx> = {
   sm: {
     fontSize: "0.75rem",
@@ -73,6 +77,7 @@ const disabledSx: Sx = {
   cursor: "not-allowed",
 };
 
+// バリアント・サイズ・disabled 状態・追加 sx を合成して 1 つの className を作る
 const buildClass = (
   variant: Variant,
   size: Size,
@@ -99,6 +104,7 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> & 
   children?: ReactNode;
 };
 
+// プロジェクト共通のボタンプリミティブ。直接 <button> を書かずにこれを使う
 export function Button({
   variant = "primary",
   size = "md",
@@ -139,6 +145,7 @@ const labelFocusSx: Sx = {
   },
 };
 
+// クリックするとファイルピッカーが開くボタン。<input type="file"> を隠して <label> をボタン風に見せる
 export function UploadButton({
   accept,
   multiple,
@@ -149,6 +156,7 @@ export function UploadButton({
   sx,
   children,
 }: UploadButtonProps) {
+  // 選んだファイルを親に渡す。同じファイルを連続で選べるよう value をリセットする
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length) onFiles(files);

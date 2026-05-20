@@ -17,6 +17,7 @@ type Props = {
   onCancel: () => void;
 };
 
+// 確認ダイアログ。OK / キャンセルの二択を尋ねるシンプルなモーダル
 export function ConfirmModal({
   open,
   title,
@@ -27,6 +28,7 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: Props) {
+  // 開いている間は Escape キーでもキャンセルできるようにする
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {

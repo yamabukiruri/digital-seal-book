@@ -10,9 +10,12 @@ type Props = {
   onRemove: (id: string) => void;
 };
 
+// 選択中シールの右上に被さる削除ボタン (HTML オーバーレイ)
+// Konva 内ではなく DOM 上に置くことで通常のマウスホバーや tap target が効くようにしている
 export default function StickerDeleteOverlay({ sticker, scale, onRemove }: Props) {
   if (!sticker) return null;
 
+  // シールの回転を考慮して、シール本体の「右上」の座標を計算する
   const radians = (sticker.rotation * Math.PI) / 180;
   const topRightX = sticker.x + sticker.width * Math.cos(radians);
   const topRightY = sticker.y + sticker.width * Math.sin(radians);

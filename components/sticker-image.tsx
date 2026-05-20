@@ -14,16 +14,20 @@ type Props = {
   onChange: (patch: Partial<Sticker>) => void;
 };
 
+// キャンバスに 1 枚のシール (画像) を描き、ドラッグ・拡縮・回転・モーション再生を担う
 export default function StickerImage({ sticker, isSelected, onSelect, onChange }: Props) {
   const [img] = useImage(sticker.src, "anonymous");
   const shapeRef = useRef<Konva.Image>(null);
   const trRef = useRef<Konva.Transformer>(null);
+  // アニメーションで使う「静止状態の値」。毎フレーム参照する一方で、再 effect は走らせたくないので ref
   const baseRef = useRef(sticker);
 
+  // 親 props の更新を baseRef にも反映する (アニメーション中も最新の位置・回転を使うため)
   useEffect(() => {
     baseRef.current = sticker;
   }, [sticker]);
 
+  // 選択中だけ Transformer を画像に紐付けて、リサイズ・回転ハンドルを表示する
   useEffect(() => {
     if (isSelected && trRef.current && shapeRef.current) {
       trRef.current.nodes([shapeRef.current]);
@@ -31,6 +35,8 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
     }
   }, [isSelected]);
 
+  // motion が設定されている間、Konva.Animation で毎フレーム位置・回転・スケールを差し込む
+  // 選択中も動かす。ただしドラッグ中・トランスフォーム中は競合するのでスキップする
   useEffect(() => {
     if (sticker.motion === "none") return;
     const node = shapeRef.current;
@@ -87,12 +93,14 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
         draggable
         onClick={onSelect}
         onTap={onSelect}
+        // ドラッグ中もストアを更新する (オーバーレイ・モーションが追従するため)
         onDragMove={(e) => {
           onChange({ x: e.target.x(), y: e.target.y() });
         }}
         onDragEnd={(e) => {
           onChange({ x: e.target.x(), y: e.target.y() });
         }}
+        // リサイズ・回転終了時に scaleX/Y を 1 に戻し、width/height に畳み込んで保存する
         onTransformEnd={() => {
           const node = shapeRef.current;
           if (!node) return;
@@ -109,6 +117,7 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
           });
         }}
       />
+      {/* 最小サイズ 20px を下回るリサイズは拒否する */}
       {isSelected && (
         <Transformer
           ref={trRef}

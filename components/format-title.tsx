@@ -9,6 +9,7 @@ import { Box } from "@/components/ui/box";
 import { Stack } from "@/components/ui/stack";
 import { Text } from "@/components/ui/text";
 
+// 各モードでヘッダに表示するタイトル / サブタイトル / メニュー上のラベル
 const TITLES: Record<AppMode, string> = {
   book: "Digital Seal Book",
   collage: "コラージュ",
@@ -70,12 +71,14 @@ const formatItemSx = (active: boolean): Sx => ({
   },
 });
 
+// ヘッダのタイトル兼フォーマット切替メニュー。クリックでポップオーバーを開く
 export default function FormatTitle() {
   const mode = useAppStore((s) => s.mode);
   const setMode = useAppStore((s) => s.setMode);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  // ポップオーバー外をクリックしたら閉じる
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {

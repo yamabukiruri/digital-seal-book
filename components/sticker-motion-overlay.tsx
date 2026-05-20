@@ -12,8 +12,10 @@ type Props = {
   onSetMotion: (id: string, motion: Motion) => void;
 };
 
+// 表示順 (UI のボタン並び)
 const MOTIONS: Motion[] = ["none", "wobble", "float", "pulse"];
 
+// モーション選択ボタン 1 個ぶんのスタイル。選択中は反転色にする
 const itemSx = (active: boolean): Sx => ({
   width: "1.75rem",
   height: "1.75rem",
@@ -30,9 +32,11 @@ const itemSx = (active: boolean): Sx => ({
   "&:hover": active ? undefined : { backgroundColor: theme.colors.surfaceMuted },
 });
 
+// 選択中シールの直下に出るモーション選択 (無/揺/浮/鼓) のピル型ツールバー
 export default function StickerMotionOverlay({ sticker, scale, onSetMotion }: Props) {
   if (!sticker) return null;
 
+  // シール下辺の中央にツールバーを配置するための座標
   const left = (sticker.x + sticker.width / 2) * scale;
   const top = (sticker.y + sticker.height) * scale;
 

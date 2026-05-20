@@ -1,3 +1,5 @@
+// プロジェクト全体のデザイントークン (色・角丸・影)
+// hex/rgb は必ずここに集約する。コンポーネント側で直接書かない
 export const theme = {
   colors: {
     primary: "#1e3a5f",
@@ -58,6 +60,7 @@ export const breakpoints = {
 
 export type Breakpoint = keyof typeof breakpoints;
 
+// 背表紙の色プリセット (UI からユーザーが選択)
 export const spinePalette = [
   { name: "濃紺", value: "#1e3a5f" },
   { name: "ブラウン", value: "#8b6f47" },
@@ -69,13 +72,17 @@ export const spinePalette = [
 
 export type SpineColor = (typeof spinePalette)[number]["value"];
 
+// camelCase → kebab-case (CSS 変数名に整形するため)
 const toKebab = (value: string) => value.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 
+// theme オブジェクト 1 グループを CSS 変数宣言の文字列に変換
 const cssEntries = (group: Record<string, string>, prefix: string) =>
   Object.entries(group)
     .map(([key, val]) => `  --theme-${prefix}-${toKebab(key)}: ${val};`)
     .join("\n");
 
+// app/layout.tsx で <style> として注入される CSS 変数定義
+// これで Tailwind トークンと theme.ts の値が常に同期する
 export const themeCssText = `:root {\n${[
   cssEntries(theme.colors, "color"),
   cssEntries(theme.radii, "radius"),

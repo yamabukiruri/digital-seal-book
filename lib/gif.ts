@@ -9,6 +9,7 @@ import {
   motionTransformAt,
 } from "./motion";
 
+// GIF 1 ページ分の入力 (Konva Stage と、その中で動かすシール)
 export type GifFrameSpec = {
   stage: Konva.Stage | null;
   pageWidth: number;
@@ -17,6 +18,7 @@ export type GifFrameSpec = {
   animatedStickers?: Sticker[];
 };
 
+// 出力 GIF のキャンバスサイズ
 export type GifTargetSize = {
   width: number;
   height: number;
@@ -27,6 +29,7 @@ const DEFAULT_TARGET: GifTargetSize = {
   height: STAGE_HEIGHT,
 };
 
+// ページ切替時の閉じるアニメーション (横にすぼまるトランジション) のフレーム数と間隔
 const TRANSITION_FRAME_COUNT = 6;
 const TRANSITION_FRAME_DELAY_MS = 50;
 
@@ -39,6 +42,7 @@ type Capture = {
   delayMs: number;
 };
 
+// Stage を等倍 (pixelRatio = 1/scale) でラスタライズし、target キャンバスに中央寄せで貼り付ける
 const compositeStageToTarget = (
   stage: Konva.Stage,
   scale: number,
@@ -72,6 +76,7 @@ const compositeStageToTarget = (
   };
 };
 
+// 指定時刻のモーション値を各シールノードに直接適用する (GIF キャプチャ用)
 const applyMotionToNodes = (stage: Konva.Stage, stickers: Sticker[], timeMs: number) => {
   for (const sticker of stickers) {
     const node = stage.findOne(`#${sticker.id}`);
@@ -85,6 +90,7 @@ const applyMotionToNodes = (stage: Konva.Stage, stickers: Sticker[], timeMs: num
   stage.batchDraw();
 };
 
+// applyMotionToNodes で動かしたノードを元の静止状態に戻す
 const restoreNodes = (stage: Konva.Stage, stickers: Sticker[]) => {
   for (const sticker of stickers) {
     const node = stage.findOne(`#${sticker.id}`);
@@ -97,6 +103,8 @@ const restoreNodes = (stage: Konva.Stage, stickers: Sticker[]) => {
   stage.batchDraw();
 };
 
+// 1 ページ分のフレーム列を作る
+// 動くシールが無ければ静止画 1 枚、有ればモーション 1 サイクルを MOTION_FRAME_COUNT 枚に分割
 const captureFrame = (
   frame: GifFrameSpec,
   scale: number,
@@ -118,6 +126,7 @@ const captureFrame = (
   }
 
   const captures: Capture[] = [];
+  // モーション 1 サイクルを等分してフレームを撮る
   for (let i = 0; i < MOTION_FRAME_COUNT; i++) {
     const t = i * MOTION_FRAME_DELAY_MS;
     applyMotionToNodes(frame.stage, animated, t);
@@ -135,6 +144,8 @@ const captureFrame = (
   return captures;
 };
 
+// 複数ページをスライドショー風につないだ GIF を生成して返す
+// ページ間は横にすぼまるトランジションを挟む
 export async function generatePageSlideshowGif(
   frames: GifFrameSpec[],
   scale: number,
@@ -144,6 +155,7 @@ export async function generatePageSlideshowGif(
   const nonEmpty = groups.filter((g) => g.length > 0);
   if (nonEmpty.length === 0) throw new Error("No frames to encode");
 
+  // トランジション合成用の作業キャンバス
   const blend = document.createElement("canvas");
   blend.width = target.width;
   blend.height = target.height;
@@ -152,6 +164,7 @@ export async function generatePageSlideshowGif(
 
   const gif = GIFEncoder();
 
+  // 1 フレームを 256 色に量子化して GIF にエンコードする
   const writeCanvas = (canvas: HTMLCanvasElement, delayMs: number) => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -165,6 +178,7 @@ export async function generatePageSlideshowGif(
     });
   };
 
+  // 各ページのフレーム列を書き出し、ページ間にトランジションフレームを挿入する
   for (let g = 0; g < nonEmpty.length; g++) {
     const group = nonEmpty[g];
 
@@ -179,6 +193,7 @@ export async function generatePageSlideshowGif(
     const nextFirst = nextGroup[0];
     const anchorX = lastCap.pageX;
 
+    // 現ページを横方向にすぼめながらフェードアウトし、その下に次ページを覗かせる
     for (let k = 1; k <= TRANSITION_FRAME_COUNT; k++) {
       const progress = k / (TRANSITION_FRAME_COUNT + 1);
       const scaleX = 1 - progress;

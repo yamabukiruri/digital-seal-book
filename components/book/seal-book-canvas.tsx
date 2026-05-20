@@ -33,8 +33,10 @@ import StickerImage from "../sticker-image";
 import StickerDeleteOverlay from "../sticker-delete-overlay";
 import StickerMotionOverlay from "../sticker-motion-overlay";
 
+// 左右の矢印ボタンぶんだけキャンバスを縮めるための余白 (px)
 const ARROW_RESERVE = 96;
 
+// GIF スライドショーで各ページを表示する時間 (ms)
 const FRONT_DELAY_MS = 2000;
 const SPREAD_DELAY_MS = 3000;
 const BACK_DELAY_MS = 2000;
@@ -44,6 +46,7 @@ export interface SealBookCanvasHandle {
   exportGif: () => Promise<void>;
 }
 
+// ページ背景画像。短辺をページに合わせて中央寄せ (cover 相当) で描画する
 function PageBackground({
   src,
   width,
@@ -70,6 +73,7 @@ function PageBackground({
   );
 }
 
+// 1 ページぶんの Konva Stage (背景レイヤ + シールレイヤ + 必要なら背表紙レイヤ)
 function PageStage({
   page,
   scale,
@@ -94,6 +98,7 @@ function PageStage({
   const showSpine = page === PAGE_FRONT || page === PAGE_BACK;
   const spineX = page === PAGE_FRONT ? 0 : dim.width - SPINE_WIDTH;
 
+  // 親のリサイズに合わせて Stage の表示倍率と論理サイズを更新する
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -102,6 +107,7 @@ function PageStage({
     stage.height(dim.height * scale);
   }, [scale, dim.width, dim.height, stageRef]);
 
+  // 用紙 (Stage) の余白部分をクリックしたらシール選択を解除する
   const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     if (!isActive) return;
     if (e.target === e.target.getStage()) {
@@ -171,6 +177,7 @@ function PageStage({
   );
 }
 
+// キャンバス左右に置くページ送りボタン
 function PageArrow({
   direction,
   onClick,
@@ -218,6 +225,7 @@ function PageArrow({
   );
 }
 
+// キャンバス下に出る現在ページの表示 (表紙 / 1 - 2 / 裏表紙)
 function PageIndicator({
   wrapperWidth,
   pageIndex,
@@ -268,6 +276,7 @@ function PageIndicator({
   );
 }
 
+// Blob を <a download> 経由でユーザーにダウンロードさせる
 const triggerDownload = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -277,6 +286,8 @@ const triggerDownload = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
+// シールブックのキャンバス本体。3 ページぶんの Stage を重ねて、opacity で切り替える
+// 親に exportPng / exportGif を ref 経由で公開する
 const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
   const pageIndex = useBookStore((s) => s.pageIndex);
   const nextPage = useBookStore((s) => s.nextPage);
@@ -290,6 +301,8 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
+  // 用紙外 (サイドバー・余白) をクリックしても選択を解除する
+  // Stage の onMouseDown は用紙の中しか拾えないため、document に追加で張る
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
@@ -310,6 +323,7 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
     []
   );
 
+  // コンテナ幅の変化に追従して Stage の表示倍率を更新する (最大 1, 矢印分の余白を確保)
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -323,9 +337,11 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
     return () => observer.disconnect();
   }, []);
 
+  // 親にエクスポート関数 (PNG / GIF) を公開する
   useImperativeHandle(
     ref,
     () => ({
+      // 現在表示中のページを 2 倍解像度で PNG ダウンロードする (Transformer を消すため一旦選択解除)
       exportPng: () => {
         const stage = stageRefs[pageIndex].current;
         if (!stage) return;
@@ -341,6 +357,7 @@ const SealBookCanvas = forwardRef<SealBookCanvasHandle>((_, ref) => {
           link.click();
         });
       },
+      // 3 ページをスライドショー化した GIF をダウンロードする
       exportGif: async () => {
         select(null);
         await new Promise<void>((resolve) =>
