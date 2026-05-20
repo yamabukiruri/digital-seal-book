@@ -32,15 +32,25 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
   }, [isSelected]);
 
   useEffect(() => {
-    if (isSelected) return;
     if (sticker.motion === "none") return;
     const node = shapeRef.current;
     if (!node) return;
     const layer = node.getLayer();
     if (!layer) return;
 
+    let transforming = false;
+    const onTransformStart = () => {
+      transforming = true;
+    };
+    const onTransformEnd = () => {
+      transforming = false;
+    };
+    node.on("transformstart", onTransformStart);
+    node.on("transformend", onTransformEnd);
+
     const anim = new Konva.Animation((frame) => {
       if (!frame) return;
+      if (node.isDragging() || transforming) return;
       const base = baseRef.current;
       const t = motionTransformAt(base.motion, frame.time);
       node.rotation(base.rotation + t.rotationOffsetDeg);
@@ -52,6 +62,8 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
 
     return () => {
       anim.stop();
+      node.off("transformstart", onTransformStart);
+      node.off("transformend", onTransformEnd);
       const base = baseRef.current;
       node.rotation(base.rotation);
       node.y(base.y);
@@ -59,7 +71,7 @@ export default function StickerImage({ sticker, isSelected, onSelect, onChange }
       node.scaleY(1);
       layer.batchDraw();
     };
-  }, [sticker.motion, isSelected]);
+  }, [sticker.motion]);
 
   return (
     <>
